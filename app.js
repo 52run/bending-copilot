@@ -470,7 +470,9 @@
       ? `출처: 실측 보정 ${count}회`
       : `출처: ${srcLabel}`;
     if (kValue) kValue.textContent = `k = ${r.k.toFixed(3)}`;
-    if (kSource) kSource.textContent = kSourceHtml;
+    if (kSource) kSource.textContent = r.storedK
+      ? `출처: 실측 보정 ${count}회`
+      : `출처: ${srcLabel}`;
     if (kInfoCard) {
       const subEl = kInfoCard.querySelector(".k-sub-row");
       if (subEl) subEl.textContent = "실측 보정을 하면 내 기계에 맞춰집니다";
@@ -584,9 +586,27 @@
     correctionMessage.innerHTML = "";
     if (recalcFromCorrectionBtn) recalcFromCorrectionBtn.disabled = true;
 
-    // 상단: 현재 k와 출처
-    const srcTxt = r.kSource || (r.kFound ? "스프링백 표" : "기본값 1.08");
-    correctionKInfo.innerHTML = `<div class="correction-k-row">현재 k = ${r.k.toFixed(3)} &nbsp;·&nbsp; 출처: ${srcTxt}${r.storedK ? " (실측 보정 적용)" : ""}</div>`;
+    // 상단: 현재 k와 출처 (resultKSource와 동일한 로직)
+    const history = getCorrectionHistory() || [];
+    const srcLabel = r.kSource || (r.kFound ? "스프링백 표" : "스프링백 표(추정) — 기본값 1.08 사용");
+    const matchKey = JSON.stringify([
+      (lastResult.material || "").toLowerCase().trim(),
+      Math.round((lastResult.diameter || 0) * 1000) / 1000,
+      Math.round((lastResult.pinRadius || 0) * 1000) / 1000,
+    ]);
+    let count = 0;
+    for (const e of history) {
+      const eKey = JSON.stringify([
+        (e.material || "").toLowerCase().trim(),
+        Math.round((e.diameter || 0) * 1000) / 1000,
+        Math.round((e.pinRadius || 0) * 1000) / 1000,
+      ]);
+      if (eKey === matchKey) count++;
+    }
+    const srcDisplay = r.storedK
+      ? `출처: 실측 보정 ${count}회`
+      : `출처: ${srcLabel}`;
+    correctionKInfo.innerHTML = `<div class="correction-k-row">현재 k = ${r.k.toFixed(3)} &nbsp;·&nbsp; ${srcDisplay}</div>`;
 
     // 굽힘별 행
     const bends = r._geometry.bends || [];
