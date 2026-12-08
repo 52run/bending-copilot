@@ -593,7 +593,6 @@
       inp.placeholder = "실측 각도";
       inp.dataset.idx = idx;
       inp.addEventListener("input", onCorrectionInput);
-      td4.appendChild(inp);
       td3.appendChild(inp);
       td3.className = "num";
 
@@ -606,7 +605,6 @@
       tr.appendChild(td2);
       tr.appendChild(td3);
       tr.appendChild(td4);
-      tr.appendChild(td5);
       correctionTableBody.appendChild(tr);
     });
 

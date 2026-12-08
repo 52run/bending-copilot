@@ -16,7 +16,7 @@
   <main>
     <!-- 입력 섹션 -->
     <section class="input-section">
-      <h2>1. 만들 모양 입력</h2>
+      <h2>주문하기</h2>
 
       <div class="input-row">
         <textarea id="textInput" rows="2" placeholder="예: ㄷ자 가로40 세로25 1mm 강선, 핀 반경 5"></textarea>
@@ -43,7 +43,7 @@
 
     <!-- 파라미터 섹션 -->
     <section class="input-section">
-      <h2>2. 재질·치수·핀 반경 확인 및 수정</h2>
+      <h2>재질과 치수 확인</h2>
       <div class="param-grid">
         <div class="param-item">
           <label>재질</label>
@@ -79,7 +79,7 @@
 
     <!-- 구간 표 확인 섹션 -->
     <section class="input-section" id="segmentEditorSection" hidden>
-      <h2>3. 구간 표 확인·수정</h2>
+      <h2>구간 표 확인 후 계산</h2>
       <p class="hint">아래 표를 확인한 뒤 '계산하기'를 누르세요. 필요하면 행을 추가·삭제할 수 있습니다.</p>
       <div class="segment-table-wrapper">
         <table id="segmentTable">
@@ -113,8 +113,6 @@
         <span id="resultK"></span>
         <span id="resultKSource" class="k-source"></span>
       </div>
-      <!-- 1. 주문하기 -->
-      <h3>주문하기</h3>
       <!-- 1. k 정보 한 줄 -->
       <div class="result-card k-info-card" id="kInfoCard">
         <div class="k-main-row">
@@ -124,8 +122,6 @@
         <div class="k-sub-row">실측 보정을 하면 내 기계에 맞춰집니다</div>
       </div>
 
-      <!-- 2. 재질과 치수 확인 -->
-      <h3>재질과 치수 확인</h3>
       <!-- 2. Arduino 스케치 카드 -->
       <div class="result-card" id="arduinoCard">
         <h3>기계용 Arduino 스케치 (.ino)</h3>
@@ -154,8 +150,6 @@
         </details>
       </div>
 
-      <!-- 3. 구간 표 확인 후 계산 -->
-      <h3>구간 표 확인 후 계산</h3>
       <!-- 3. 수작업용 1:1 도안 작업지시서 카드 -->
       <div class="result-card wide" id="handworkCard">
         <h3>수작업용 1:1 도안 작업지시서</h3>
