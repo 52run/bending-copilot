@@ -443,18 +443,18 @@ function genSvgPreview(segments, straight, geometry, margin_mm = 15) {
   let labelMarkers = "";
   labels.forEach((lb, idx) => {
     const bx = tx(lb.labelX), by = ty(lb.labelY);
-    labelMarkers += `<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="2" fill="#c0392b"/>`;
-    labelMarkers += `<text x="${(bx + 3).toFixed(2)}" y="${(by - 2).toFixed(2)}" font-family="sans-serif" font-size="3.5" font-weight="bold" fill="#c0392b">${idx + 1}</text>`;
+    labelMarkers += `<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="1.5" fill="#c0392b"/>`;
+    labelMarkers += `<text x="${(bx + 3).toFixed(2)}" y="${(by - 2).toFixed(2)}" font-family="sans-serif" font-size="3.5" font-weight="bold" fill="#c0392b">굽힘${idx + 1}</text>`;
   });
 
   let startMarker = "";
   if (isClosed) {
-    startMarker = `<circle cx="${tx(startPt[0]).toFixed(2)}" cy="${ty(startPt[1]).toFixed(2)}" r="2.5" fill="#c0392b"/>`;
+    startMarker = `<circle cx="${tx(startPt[0]).toFixed(2)}" cy="${ty(startPt[1]).toFixed(2)}" r="1.5" fill="#c0392b"/>`;
     startMarker += `<text x="${(tx(startPt[0]) + 4).toFixed(2)}" y="${(ty(startPt[1]) - 3).toFixed(2)}" font-family="sans-serif" font-size="4" font-weight="bold" fill="#27ae60">시작/끝</text>`;
   } else {
-    startMarker = `<circle cx="${tx(startPt[0]).toFixed(2)}" cy="${ty(startPt[1]).toFixed(2)}" r="2" fill="#c0392b"/>`;
-    startMarker += `<text x="${(tx(startPt[0]) + 4).toFixed(2)}" y="${(ty(startPt[1]) - 3).toFixed(2)}" font-family="sans-serif" font-size="4" font-weight="bold" fill="#27ae60">시작</text>`;
-    startMarker += `<circle cx="${tx(endPt[0]).toFixed(2)}" cy="${ty(endPt[1]).toFixed(2)}" r="2" fill="#1a5fb4"/>`;
+    startMarker = `<circle cx="${tx(startPt[0]).toFixed(2)}" cy="${ty(startPt[1]).toFixed(2)}" r="1.5" fill="#c0392b"/>`;
+    startMarker += `<text x="${(tx(startPt[0]) + 4).toFixed(2)}" y="${(ty(startPt[1]) - 3).toFixed(2)}" font-family="sans-serif" font-size="3.5" font-weight="bold" fill="#27ae60">시작</text>`;
+    startMarker += `<circle cx="${tx(endPt[0]).toFixed(2)}" cy="${ty(endPt[1]).toFixed(2)}" r="1.5" fill="#1a5fb4"/>`;
     startMarker += `<text x="${(tx(endPt[0]) + 4).toFixed(2)}" y="${(ty(endPt[1]) + 6).toFixed(2)}" font-family="sans-serif" font-size="4" fill="#555">끝</text>`;
   }
 
@@ -468,7 +468,7 @@ function genSvgPreview(segments, straight, geometry, margin_mm = 15) {
     <text x="${(scaleBarX + 1).toFixed(1)}" y="${(scaleBarY - 4).toFixed(1)}" font-family="sans-serif" font-size="3.5" fill="#333">10 mm</text>`;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" width="100%" height="auto" style="max-width:100%;background:#fafafa;border:1px solid #e5e7eb;border-radius:6px;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" width="360" height="auto" style="max-width:360px;display:block;margin:0 auto;background:#fafafa;border:1px solid #e5e7eb;border-radius:6px;">
   <rect x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}" fill="#fafafa"/>
   <!-- 철사 중심선 (굵은 파란 선) -->
   <path d="${d}" fill="none" stroke="#1a5fb4" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>

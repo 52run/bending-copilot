@@ -39,7 +39,6 @@
   const svgScaleContainer = $("svgScaleContainer");
   const printScaleBtn = $("printScaleBtn");
   const downloadScaleBtn = $("downloadScaleBtn");
-  const summaryTableBody = $("summaryTableBody");
   const commandsPre = $("commandsPre");
   const copyCmdsBtn = $("copyCmdsBtn");
   const worksheetPre = $("worksheetPre");
@@ -531,26 +530,6 @@
     }
 
     // 요약 테이블
-    summaryTableBody.innerHTML = "";
-    r.table.forEach((row) => {
-      const tr = document.createElement("tr");
-      const cells = [
-        row.seg,
-        row.type,
-        row.dim,
-        row.straightLen,
-        row.feedLen,
-        row.targetAngle,
-        row.cmdAngle,
-      ];
-      cells.forEach((val) => {
-        const td = document.createElement("td");
-        td.textContent = val;
-        tr.appendChild(td);
-      });
-      summaryTableBody.appendChild(tr);
-    });
-
     // FEED/BEND 명령 목록 (연회색 코드 박스 - 명령만)
     commandsPre.textContent = r.commands.join("\n");
 
