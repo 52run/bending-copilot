@@ -449,10 +449,25 @@
       ? `출처: 스프링백 표`
       : `출처: 스프링백 표(추정) — 기본값 1.08 사용`;
     resultK.innerHTML = `k = ${r.k.toFixed(3)}`;
-    const historyLen = (getCorrectionHistory() || []).length;
+    const history = getCorrectionHistory() || [];
     const srcLabel = r.kSource || (r.kFound ? "스프링백 표" : "스프링백 표(추정) — 기본값 1.08 사용");
+    // 재질·직경·핀반경 조합별 기록 수
+    const matchKey = JSON.stringify([
+      (lastResult.material || "").toLowerCase().trim(),
+      Math.round((lastResult.diameter || 0) * 1000) / 1000,
+      Math.round((lastResult.pinRadius || 0) * 1000) / 1000,
+    ]);
+    let count = 0;
+    for (const e of history) {
+      const eKey = JSON.stringify([
+        (e.material || "").toLowerCase().trim(),
+        Math.round((e.diameter || 0) * 1000) / 1000,
+        Math.round((e.pinRadius || 0) * 1000) / 1000,
+      ]);
+      if (eKey === matchKey) count++;
+    }
     resultKSource.innerHTML = r.storedK
-      ? `출처: 실측 보정 ${historyLen}회`
+      ? `출처: 실측 보정 ${count}회`
       : `출처: ${srcLabel}`;
     if (kValue) kValue.textContent = `k = ${r.k.toFixed(3)}`;
     if (kSource) kSource.textContent = kSourceHtml;
@@ -662,7 +677,7 @@
     const totalTarget = measuredList.reduce((a, b) => a + Math.abs(b.target), 0);
     const totalMeasured = measuredList.reduce((a, b) => a + b.measured, 0);
     const oldK = lastResult.k;
-    const newK = round2(oldK * (totalTarget / totalMeasured));
+    const newK = Math.round(oldK * (totalTarget / totalMeasured) * 1000) / 1000;
 
     // 재질·직경·핀 반경별 localStorage 저장
     try {
@@ -727,6 +742,8 @@
     });
     tbl += '</tbody></table>';
     correctionHistoryList.innerHTML = tbl;
+    const countSpan = document.getElementById("historyCount");
+    if (countSpan) countSpan.textContent = recent.length;
   }
 
   // 수작업용 카드 HTML (절단 길이 박스 + 굽힘별 시작 위치)
