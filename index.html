@@ -10,7 +10,7 @@
 
   <header>
     <h1>벤딩 코파일럿</h1>
-    <p class="subtitle">말 한마디로 스프링백까지 보정된 굽힘 지시를 받아보세요</p>
+    <p class="subtitle">말로 주문하면 스프링백까지 보정된 굽힘 지시를 드려요</p>
   </header>
 
   <main>
@@ -113,6 +113,8 @@
         <span id="resultK"></span>
         <span id="resultKSource" class="k-source"></span>
       </div>
+      <!-- 1. 주문하기 -->
+      <h3>주문하기</h3>
       <!-- 1. k 정보 한 줄 -->
       <div class="result-card k-info-card" id="kInfoCard">
         <div class="k-main-row">
@@ -122,6 +124,8 @@
         <div class="k-sub-row">실측 보정을 하면 내 기계에 맞춰집니다</div>
       </div>
 
+      <!-- 2. 재질과 치수 확인 -->
+      <h3>재질과 치수 확인</h3>
       <!-- 2. Arduino 스케치 카드 -->
       <div class="result-card" id="arduinoCard">
         <h3>기계용 Arduino 스케치 (.ino)</h3>
@@ -150,6 +154,8 @@
         </details>
       </div>
 
+      <!-- 3. 구간 표 확인 후 계산 -->
+      <h3>구간 표 확인 후 계산</h3>
       <!-- 3. 수작업용 1:1 도안 작업지시서 카드 -->
       <div class="result-card wide" id="handworkCard">
         <h3>수작업용 1:1 도안 작업지시서</h3>
@@ -199,19 +205,19 @@
           <div id="correctionTableContainer">
             <table class="correction-table">
               <thead>
-                <tr><th>굽힘</th><th>목표 (°│명령°)</th><th>명령°</th><th>실측 각도 입력</th><th>실측/목표</th></tr>
+                <tr><th>굽힘</th><th>목표°</th><th>실측 각도 입력</th><th>실측/목표</th></tr>
               </thead>
               <tbody id="correctionTableBody"></tbody>
             </table>
           </div>
           <div id="correctionMessage" class="correction-message"></div>
           <div class="correction-actions">
-            <button id="saveCorrectionBtn" class="primary-btn">보정 저장 (localStorage)</button>
+            <button id="saveCorrectionBtn" class="primary-btn">보정 저장</button>
             <button id="recalcFromCorrectionBtn" class="secondary-btn" disabled>보정값으로 다시 계산</button>
-            <button id="clearCorrectionBtn" class="secondary-btn">기록 전체 삭제</button>
+            <button id="clearCorrectionBtn" class="secondary-btn">기록 지우기</button>
           </div>
           <div id="correctionHistory" class="correction-history" hidden>
-            <div class="correction-history-title">보정 기록</div>
+            <div class="correction-history-title">보정 기록 (최근 <span id="historyCount">-</span>건)</div>
             <div id="correctionHistoryList"></div>
           </div>
         </div>
@@ -231,7 +237,8 @@
 
   <footer>
     <p>bending-copilot · 와이어 벤딩머신 계산 서비스 MVP</p>
-    <p>계산 엔진: bend_calc.py 포팅 (동일 입력 → 동일 숫자) · 자연어 해석: Solar Pro 4</p>
+    <p>로그인 없음 · 기록은 이 브라우저에만 저장됩니다</p>
+    <p>자연어 해석: Solar Pro 4 · 엔진 버전 0.1</p>
   </footer>
 
   <script src="calc.js"></script>

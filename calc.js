@@ -700,7 +700,7 @@ function generateTable(segments, geometry) {
         straightLen: "-",
         feedLen: "-",
         targetAngle: `${br.angle >= 0 ? "+" : ""}${br.angle.toFixed(1)}`,
-        cmdAngle: `${br.cmdAngle >= 0 ? "+" : ""}${br.cmdAngle.toFixed(1)}`,
+        cmdAngle: `${br.cmdAngle >= 0 ? "+" : ""}${br.cmdAngle.toFixed(3)}`,
         arcLen: br.arc.toFixed(2),
       });
       bp++;
@@ -751,7 +751,7 @@ function generateWorkSheet(label, material, diameter, pinRadius, k, kFound, segm
     if (seg.kind === "bend") {
       const br = geometry.bends[bp];
       const dirText = br.angle > 0 ? "← 왼쪽(반시계)" : "→ 오른쪽(시계)";
-      lines.push(`| 굽힘${bp+1} | 직전 직선 끝 | ${br.angle >= 0 ? "+" : ""}${br.angle.toFixed(1)}° | ${br.cmdAngle >= 0 ? "+" : ""}${br.cmdAngle.toFixed(1)}° | ${dirText} | 실측 각도 기록: ____° |`);
+      lines.push(`| 굽힘${bp+1} | 직전 직선 끝 | ${br.angle >= 0 ? "+" : ""}${br.angle.toFixed(1)}° | ${br.cmdAngle >= 0 ? "+" : ""}${br.cmdAngle.toFixed(3)}° | ${dirText} | 실측 각도 기록: ____° |`);
       bp++;
     }
   }

@@ -448,10 +448,11 @@
     const kSourceHtml = r.kFound
       ? `출처: 스프링백 표`
       : `출처: 스프링백 표(추정) — 기본값 1.08 사용`;
-    resultK.innerHTML = `k = ${r.k.toFixed(4)}`;
+    resultK.innerHTML = `k = ${r.k.toFixed(3)}`;
+    const historyLen = (getCorrectionHistory() || []).length;
     const srcLabel = r.kSource || (r.kFound ? "스프링백 표" : "스프링백 표(추정) — 기본값 1.08 사용");
     resultKSource.innerHTML = r.storedK
-      ? `출처: 실측 보정 ${getCorrectionHistory().length}회 · ${srcLabel}`
+      ? `출처: 실측 보정 ${historyLen}회`
       : `출처: ${srcLabel}`;
     if (kValue) kValue.textContent = `k = ${r.k.toFixed(3)}`;
     if (kSource) kSource.textContent = kSourceHtml;
@@ -570,7 +571,7 @@
 
     // 상단: 현재 k와 출처
     const srcTxt = r.kSource || (r.kFound ? "스프링백 표" : "기본값 1.08");
-    correctionKInfo.innerHTML = `<div class="correction-k-row">현재 k = ${r.k.toFixed(4)} &nbsp;·&nbsp; 출처: ${srcTxt}${r.storedK ? " (실측 보정 적용)" : ""}</div>`;
+    correctionKInfo.innerHTML = `<div class="correction-k-row">현재 k = ${r.k.toFixed(3)} &nbsp;·&nbsp; 출처: ${srcTxt}${r.storedK ? " (실측 보정 적용)" : ""}</div>`;
 
     // 굽힘별 행
     const bends = r._geometry.bends || [];
@@ -580,17 +581,12 @@
       td1.textContent = `굽힘${idx + 1}`;
       td1.className = "center";
 
-      const td2 = document.createElement("td");  // 목표 (°│명령°)
+      const td2 = document.createElement("td");  // 목표°
       const target = br.angle;
-      const cmd = br.cmdAngle != null ? br.cmdAngle : target * r.k;
-      td2.innerHTML = `<span class="corr-target">${target >= 0 ? "+" : ""}${target.toFixed(1)}°</span> <span class="corr-cmd-label">│ 명령 ${cmd >= 0 ? "+" : ""}${cmd.toFixed(1)}°</span>`;
+      td2.innerHTML = `<span class="corr-target">${target >= 0 ? "+" : ""}${target.toFixed(1)}°</span>`;
       td2.className = "num";
 
-      const td3 = document.createElement("td");  // 명령°
-      td3.textContent = (cmd >= 0 ? "+" : "") + cmd.toFixed(1) + "°";
-      td3.className = "center num";
-
-      const td4 = document.createElement("td");  // 실측 각도 입력
+      const td3 = document.createElement("td");  // 실측 각도 입력
       const inp = document.createElement("input");
       inp.type = "number";
       inp.step = "0.1";
@@ -598,12 +594,13 @@
       inp.dataset.idx = idx;
       inp.addEventListener("input", onCorrectionInput);
       td4.appendChild(inp);
-      td4.className = "num";
+      td3.appendChild(inp);
+      td3.className = "num";
 
-      const td5 = document.createElement("td");  // 실측/목표
-      td5.id = `corrRatio_${idx}`;
-      td5.textContent = "-";
-      td5.className = "center num";
+      const td4 = document.createElement("td");  // 실측/목표
+      td4.id = `corrRatio_${idx}`;
+      td4.textContent = "-";
+      td4.className = "center num";
 
       tr.appendChild(td1);
       tr.appendChild(td2);
@@ -625,7 +622,7 @@
       const bends = lastResult?._geometry?.bends || [];
       if (bends[idx]) {
         const target = bends[idx].angle;
-        const ratio = target / measured;
+        const ratio = measured / target;
         ratioEl.textContent = ratio.toFixed(3);
       }
     } else if (ratioEl) {
@@ -690,8 +687,8 @@
       material: lastResult.material || "",
       diameter: lastResult.diameter != null ? lastResult.diameter.toFixed(1) : "-",
       pinRadius: lastResult.pinRadius != null ? lastResult.pinRadius.toFixed(1) : "-",
-      kOld: oldK.toFixed(4),
-      kNew: newK.toFixed(4),
+      kOld: oldK.toFixed(3),
+      kNew: newK.toFixed(3),
       bendCount: measuredList.length,
     });
     setCorrectionHistory(history);
