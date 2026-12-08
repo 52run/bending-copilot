@@ -519,7 +519,7 @@ function genSvgScale1to1(segments, straight, geometry, margin_mm = 12) {
 
   // 10mm 확인 막대 (왼쪽 하단)
   const scaleBarX = margin_mm;
-  const scaleBarY = H - margin_mm - 1.5;
+  const scaleBarY = H - 2;
   const scaleBar = `
     <line x1="${scaleBarX.toFixed(1)}" y1="${scaleBarY.toFixed(1)}" x2="${(scaleBarX + 10).toFixed(1)}" y2="${scaleBarY.toFixed(1)}" stroke="#333" stroke-width="0.4"/>
     <line x1="${scaleBarX.toFixed(1)}" y1="${(scaleBarY - 1.5).toFixed(1)}" x2="${scaleBarX.toFixed(1)}" y2="${(scaleBarY + 1.5).toFixed(1)}" stroke="#333" stroke-width="0.4"/>
@@ -551,6 +551,64 @@ function genSvgScale1to1(segments, straight, geometry, margin_mm = 12) {
   ${scaleBar}
 </svg>`;
 }
+
+// ===========================================================================
+// 철사 위 표시 SVG (펴진 철사, 실제 크기)
+// ===========================================================================
+function generateWireAboveSvg(segments, geometry, totalFeed, margin_mm = 15) {
+  // 펴진 철사를 실제 크기 가로선으로 표시
+  // 철사선 y=12mm, 눈금 10mm마다, 굽힘 위치 빨간 세로선+번호, 오른쪽 위 절단길이/직경
+  const wireY = 12;
+  const totalLen = totalFeed || 0;
+  const rightMargin = 20;
+  const W = Math.max(totalLen + margin_mm + rightMargin, 40);
+  const H = 30;
+
+  // 굽힘 위치 = 해당 굽힘 직전의 누적 피드 길이
+  const bendPositions = [];
+  let cumulativeFeed = 0;
+  for (let i = 0; i < segments.length; i++) {
+    if (segments[i].kind === "straight") {
+      cumulativeFeed += geometry.feeds[i] || 0;
+    } else {
+      bendPositions.push(cumulativeFeed);
+    }
+  }
+
+  let svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" width="${W.toFixed(1)}mm" height="${H.toFixed(1)}mm">
+  <rect x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}" fill="#fafafa"/>
+  <!-- 철사선 (실제 크기 파란 선) -->
+  <line x1="${margin_mm.toFixed(1)}" y1="${wireY.toFixed(1)}" x2="${(W - rightMargin).toFixed(1)}" y2="${wireY.toFixed(1)}" stroke="#1a5fb4" stroke-width="0.8"/>
+  <!-- 10mm 눈금 + 숫자 -->
+`;
+
+  for (let x = 0; x <= totalLen + 0.01; x += 10) {
+    const sx = margin_mm + x;
+    svg += `
+    <line x1="${sx.toFixed(1)}" y1="${(wireY - 1.5).toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(wireY + 1.5).toFixed(1)}" stroke="#333" stroke-width="0.4"/>
+    <text x="${(sx + 2).toFixed(1)}" y="${(wireY + 6).toFixed(1)}" font-family="sans-serif" font-size="2.5" fill="#333">${Math.round(x)}</text>`;
+  }
+
+  // 굽힘 위치: 빨간 세로선 + 번호
+  bendPositions.forEach((pos, idx) => {
+    const sx = margin_mm + pos;
+    svg += `
+    <line x1="${sx.toFixed(1)}" y1="${(wireY - 1.5).toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(wireY + 1.5).toFixed(1)}" stroke="#c0392b" stroke-width="0.4"/>
+    <text x="${sx.toFixed(1)}" y="${(wireY - 5).toFixed(1)}" font-family="sans-serif" font-size="3" font-weight="bold" fill="#c0392b" text-anchor="middle">${idx + 1}</text>`;
+  });
+
+  // 오른쪽 위: 절단 길이, 직경
+  const dia = geometry.diameter != null ? geometry.diameter.toFixed(1) : "?";
+  svg += `
+  <text x="${(W - rightMargin).toFixed(1)}" y="6" font-family="sans-serif" font-size="3" fill="#555" text-anchor="end">절단 ${totalFeed.toFixed(1)}mm, 직경 ${dia}mm</text>`;
+
+  svg += `
+</svg>`;
+  return svg;
+}
+
+
 function generateCommands(segments, geometry) {
   const cmds = [];
   let bp = 0;
@@ -852,11 +910,26 @@ function calculateWithSvg(ad) {
 
   const svgPreview = genSvgPreview(result._segments, result._straight, result._geometry);
   const svgScale1to1 = genSvgScale1to1(result._segments, result._straight, result._geometry);
+  const wireAboveSvg = generateWireAboveSvg(result._segments, result._geometry, result.totalFeed);
+
+  // 각 굽힘의 표시 위치 (수작업용 카드용)
+  const bendPositions = [];
+  let cumulativeFeed = 0;
+  for (let i = 0; i < result._segments.length; i++) {
+    const seg = result._segments[i];
+    if (seg.kind === "straight") {
+      cumulativeFeed += result._geometry.feeds[i] || 0;
+    } else {
+      bendPositions.push({ idx: bendPositions.length, position: cumulativeFeed });
+    }
+  }
 
   return {
     ...result,
     svgPreview,
     svgScale1to1,
+    wireAboveSvg,
+    bendPositions,
   };
 }
 

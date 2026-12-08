@@ -383,3 +383,353 @@ footer p { margin-bottom: 2px; }
 
 /* 숨김 */
 .hidden { display: none !important; }
+
+/* ===========================
+   k 정보 한 줄 카드
+   =========================== */
+.k-info-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 12px;
+}
+.k-main-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.k-value {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.k-source {
+  font-size: 13px;
+  color: var(--muted);
+}
+.k-sub-row {
+  font-size: 12px;
+  color: var(--muted);
+  font-style: italic;
+  margin-top: 2px;
+}
+
+/* ===========================
+   Arduino 스케치 카드
+   =========================== */
+.sketch-code-box {
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.commands-pre {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 10px;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre;
+  overflow-x: auto;
+  margin: 0;
+  color: #1f2937;
+}
+.arduino-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.usage {
+  font-size: 12px;
+  color: #4b5563;
+  line-height: 1.6;
+  padding: 8px 10px;
+  background: #fafbfc;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+}
+.usage p {
+  margin: 0 0 4px;
+}
+.usage p:last-child { margin-bottom: 0; }
+.usage code {
+  background: #eef1f5;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  color: #c0392b;
+}
+.machine-settings-detail summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #4b5563;
+  padding: 4px 0;
+}
+.machine-settings {
+  margin-top: 8px;
+}
+.machine-settings .setting-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+}
+.machine-settings .setting-row label {
+  min-width: 80px;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+/* ===========================
+   수작업용 1:1 도안 카드
+   =========================== */
+.handwork-card .hw-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.hw-cut-box {
+  background: #e8f4fd;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+.hw-cut-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+.hw-cut-sub {
+  font-size: 12px;
+  color: #4b5563;
+  margin-top: 2px;
+}
+.hw-meta {
+  font-size: 12px;
+  color: #6b7280;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+}
+.hw-bend-positions {
+  border-top: 1px dashed #d1d5db;
+  padding-top: 8px;
+}
+.hw-bend-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 3px 2px;
+  font-size: 13px;
+}
+.hw-bend-row:not(:last-child) {
+  border-bottom: 1px dashed #e5e7eb;
+}
+.hw-bend-label {
+  color: #4b5563;
+}
+.hw-bend-val {
+  font-weight: 600;
+  color: var(--ink);
+}
+.hw-footer {
+  font-size: 11px;
+  color: #9ca3af;
+  text-align: right;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid #e5e7eb;
+}
+.handwork-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.handwork-expand summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #4b5563;
+  padding: 4px 0;
+}
+.handwork-expand-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+/* 작업지시서 HTML 문서 (펼친 영역) */
+.worksheet-container {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #1f2937;
+}
+.ws-doc {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 14px;
+}
+.ws-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.ws-meta-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.ws-meta-table th {
+  background: #f3f4f6;
+  color: #4b5563;
+  padding: 4px 8px;
+  border: 1px solid #e5e7eb;
+  text-align: left;
+  width: 60px;
+  font-weight: 600;
+}
+.ws-meta-table td {
+  padding: 4px 8px;
+  border: 1px solid #e5e7eb;
+  color: #1f2937;
+}
+.ws-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 12px 0 5px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #d1d5db;
+}
+.ws-checklist {
+  background: #fafbfc;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+.ws-check-item {
+  font-size: 12px;
+  padding: 2px 0;
+  color: #4b5563;
+}
+.ws-step-detail {
+  font-size: 12px;
+  color: #4b5563;
+  padding: 4px 0;
+}
+.ws-positions {
+  margin-bottom: 6px;
+}
+.ws-position-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 2px 0;
+  font-size: 12px;
+  color: #4b5563;
+}
+.ws-pos-num {
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 20px;
+}
+.ws-pos-desc b {
+  color: var(--ink);
+}
+.ws-bend-table, .ws-measure-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.ws-bend-table th, .ws-bend-table td,
+.ws-measure-table th, .ws-measure-table td {
+  border: 1px solid #d1d5db;
+  padding: 3px 6px;
+  text-align: left;
+}
+.ws-bend-table th {
+  background: #f3f4f6;
+  color: #4b5563;
+  font-weight: 600;
+}
+.ws-bend-table td.center,
+.ws-measure-table td.center {
+  text-align: center;
+}
+.ws-measure-table td {
+  background: #fff;
+}
+.ws-measure-table tr:hover td {
+  background: #fafbfc;
+}
+.ws-footer {
+  font-size: 11px;
+  color: #9ca3af;
+  text-align: right;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* ===========================
+   미리보기 카드
+   =========================== */
+.preview-card .svg-container {
+  min-height: 140px;
+}
+.preview-card h3 {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+/* ===========================
+   실측 보정 / 사용 전 확인
+   =========================== */
+.correction-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.correction-card, .pre-check-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.pre-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pre-check-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: #4b5563;
+}
+.pre-check-box {
+  font-size: 14px;
+  color: #9ca3af;
+}

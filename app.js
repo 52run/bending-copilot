@@ -48,6 +48,43 @@
   const sketchPre = $("sketchPre");
   const viewSketchBtn = $("viewSketchBtn");
   const downloadSketchBtn = $("downloadSketchBtn");
+  const view1to1Btn = $("view1to1Btn");
+  const viewWorksheetBtn = $("viewWorksheetBtn");
+  const handworkPrintBtn = $("handworkPrintBtn");
+  handworkPrintBtn.addEventListener("click", () => {
+    const wireSvg = wireAboveContainer ? wireAboveContainer.innerHTML : "";
+    const scaleSvg = svgScaleContainer ? svgScaleContainer.innerHTML : "";
+    const hintEl = document.getElementById("scalePrintHint");
+    const hintHtml = hintEl ? hintEl.outerHTML : "";
+    if (!wireSvg && !scaleSvg && !hintHtml) return;
+    const win = window.open("", "_blank");
+    if (!win) {
+      alert("팝업이 차단되었습니다. 브라우저 설정에서 팝업을 허용해주세요.");
+      return;
+    }
+    win.document.write(`<!DOCTYPE html><html><head><title>수작업용 인쇄 - bending-copilot</title>
+      <style>
+        @page { size: auto; margin: 0; }
+        body { margin: 0; padding: 10mm; font-family: sans-serif; }
+        svg { width: auto; height: auto; max-width: none; display: block; margin-bottom: 4mm; }
+        .print-hint { color: #c0392b; font-size: 13px; font-weight: bold; margin-top: 2mm; }
+      </style></head><body>
+      ${wireSvg}
+      <div style="margin-top:6mm;"></div>
+      ${scaleSvg}
+      ${hintHtml}
+      <div class="print-hint">■ 100%(실제 크기)로 인쇄하고 10 mm 막대를 자로 확인하세요</div>
+      </body></html>`);
+    win.document.close();
+    win.focus();
+    win.print();
+  });
+  const wireAboveContainer = $("wireAboveContainer");
+  const worksheetContainer = $("worksheetContainer");
+  const handworkInner = $("handworkInner");
+  const kValue = $("kValue");
+  const kSource = $("kSource");
+  const kInfoCard = $("kInfoCard");
   const correctionTableBody = $("correctionTableBody");
   const saveCorrectionBtn = $("saveCorrectionBtn");
   const clearCorrectionBtn = $("clearCorrectionBtn");
@@ -413,12 +450,18 @@
     resultDiameter.textContent = r.diameter != null ? `직경: ${r.diameter.toFixed(1)}mm` : "";
     resultPinRadius.textContent = r.pinRadius != null ? `핀 반경: ${r.pinRadius.toFixed(1)}mm` : "";
 
-    // k 표시
-    const kSource = r.kFound
-      ? '<span class="k-source">출처: 스프링백 표</span>'
-      : '<span class="k-source">출처: 스프링백 표(추정) — 기본값 1.08 사용</span>';
+    // k 표시 (결과 헤더 + k 정보 카드)
+    const kSourceHtml = r.kFound
+      ? `출처: 스프링백 표`
+      : `출처: 스프링백 표(추정) — 기본값 1.08 사용`;
     resultK.innerHTML = `k = ${r.k.toFixed(4)}`;
-    resultKSource.innerHTML = kSource;
+    resultKSource.innerHTML = kSourceHtml;
+    if (kValue) kValue.textContent = `k = ${r.k.toFixed(3)}`;
+    if (kSource) kSource.textContent = kSourceHtml;
+    if (kInfoCard) {
+      const subEl = kInfoCard.querySelector(".k-sub-row");
+      if (subEl) subEl.textContent = "실측 보정을 하면 내 기계에 맞춰집니다";
+    }
 
     // 경고
     warningContainer.innerHTML = "";
@@ -442,7 +485,10 @@
     // SVG 미리보기
     svgPreviewContainer.innerHTML = r.svgPreview || "";
 
-    // 1:1 도안
+    // SVG 미리보기 (카드 폭에 맞게 크게)
+    svgPreviewContainer.innerHTML = r.svgPreview || "";
+
+    // 1:1 도안 (실제 크기)
     svgScaleContainer.innerHTML = r.svgScale1to1 || "";
 
     // 인쇄 안내문 (빨간 글씨, 그림 아래)
@@ -453,6 +499,22 @@
       printHintDiv.style.cssText = "color:#c0392b;font-weight:bold;font-size:13px;margin-top:4px;";
       printHintDiv.textContent = "■ 100%(실제 크기)로 인쇄하고 10 mm 막대를 자로 확인하세요";
       svgScaleContainer.parentElement.appendChild(printHintDiv);
+    }
+
+    // 수작업용 카드 내부
+    if (handworkInner) {
+      handworkInner.innerHTML = generateHandworkCard(r);
+    }
+
+    // 철사 위 표시 (초기 숨김)
+    if (wireAboveContainer) {
+      wireAboveContainer.innerHTML = r.wireAboveSvg || "";
+      wireAboveContainer.style.display = "none";
+    }
+
+    // 작업지시서 (표 HTML)
+    if (worksheetContainer) {
+      worksheetContainer.innerHTML = generateWorksheetHTML(r);
     }
 
     // 요약 테이블
@@ -476,24 +538,7 @@
       summaryTableBody.appendChild(tr);
     });
 
-    // FEED/BEND
-    commandsPre.textContent = r.commands.join("\n");
-
-    // 작업지시서
-    const ws = generateWorkSheet(
-      r.label || "",
-      r.material,
-      r.diameter,
-      r.pinRadius,
-      r.k,
-      r.kFound,
-      currentSegments,
-      r._geometry,
-      r.totalFeed
-    );
-    worksheetPre.textContent = ws;
-
-    // 아두이노 스케치
+    // FEED/BEND 명령 (연회색 코드 박스)
     const sketch = generateSketch(
       r.commands,
       parseInt(stepsPerMm.value, 10) || 80,
@@ -501,6 +546,7 @@
       parseInt(feederPin.value, 10) || 2,
       parseInt(benderPin.value, 10) || 3
     );
+    commandsPre.textContent = sketch;
     sketchPre.textContent = sketch;
 
     // 실측 보정 테이블
@@ -649,6 +695,97 @@
       div.innerHTML = `[${entry.date}] ${entry.material} ${entry.diameter}mm 굽힘${entry.idx+1}: 목표 ${entry.target}° / 실측 ${entry.measured}° → k ${entry.oldK} → ${entry.newK}`;
       correctionHistoryList.appendChild(div);
     });
+  }
+
+  // 수작업용 카드 HTML (절단 길이 박스 + 굽힘별 시작 위치)
+  function generateHandworkCard(r) {
+    const lines = [];
+    const totalFeed = r.totalFeed != null ? r.totalFeed : 0;
+    const inch = (totalFeed / 25.4).toFixed(2);
+    lines.push(`<div class="hw-title">수작업용 1:1 도안 작업지시서</div>`);
+    lines.push(`<div class="hw-cut-box">
+      <div class="hw-cut-value">${round2(totalFeed).toFixed(1)} mm</div>
+      <div class="hw-cut-sub">철사를 이 길이로 자르세요 (${inch}인치)</div>
+    </div>`);
+    lines.push(`<div class="hw-meta">재질: ${r.material || "-"}, 직경: ${r.diameter != null ? r.diameter.toFixed(1) + "mm" : "-"}, 핀 반경: ${r.pinRadius != null ? r.pinRadius.toFixed(1) + "mm" : "-"}, k: ${r.k.toFixed(3)}</div>`);
+    lines.push(`<div class="hw-bend-positions">`);
+    let cumulativeFeed = 0;
+    r._segments.forEach((s, i) => {
+      if (s.kind === "straight") {
+        cumulativeFeed += s.length;
+      } else {
+        lines.push(`<div class="hw-bend-row"><span class="hw-bend-label">굽힘${i} 시작 위치</span><span class="hw-bend-val">${round2(cumulativeFeed).toFixed(1)} mm</span></div>`);
+      }
+    });
+    lines.push(`</div>`);
+    lines.push(`<div class="hw-footer">bending-copilot · https://bending-copilot.vercel.app</div>`);
+    return lines.join("");
+  }
+
+  // 작업지시서 HTML 표 버전
+  function generateWorksheetHTML(r) {
+    const lines = [];
+    const totalFeed = r.totalFeed != null ? r.totalFeed : 0;
+    const label = r.label || "";
+    const inch = (totalFeed / 25.4).toFixed(2);
+    const today = new Date().toISOString().slice(0, 10);
+    lines.push(`<div class="ws-doc">`);
+    lines.push(`<div class="ws-title">작업지시서 — ${label}</div>`);
+    lines.push(`<table class="ws-meta-table">`);
+    lines.push(`<tr><th>날짜</th><td>${today}</td><th>재질</th><td>${r.material || "-"}</td></tr>`);
+    lines.push(`<tr><th>직경</th><td>${r.diameter != null ? r.diameter.toFixed(1) + "mm" : "-"}</td><th>핀 반경</th><td>${r.pinRadius != null ? r.pinRadius.toFixed(1) + "mm" : "-"}</td></tr>`);
+    lines.push(`<tr><th>절단 길이</th><td>${round2(totalFeed).toFixed(1)} mm (${inch}인치)</td><th>스프링백 k</th><td>${r.k.toFixed(4)} (${r.kFound ? "스프링백 표 참조" : "기본값 1.08"})</td></tr>`);
+    lines.push(`</table>`);
+    lines.push(`<div class="ws-section-title">0. 시작 전 확인</div>`);
+    lines.push(`<div class="ws-checklist">`);
+    lines.push(`<div class="ws-check-item">☐ 철사 재질·직경이 계산과 일치하는가</div>`);
+    lines.push(`<div class="ws-check-item">☐ 1:1 도안을 100% 크기로 인쇄했는가</div>`);
+    lines.push(`<div class="ws-check-item">☐ 굽힘 핀 반경이 계산값과 같은가</div>`);
+    lines.push(`<div class="ws-check-item">☐ 각도 측정 도구 준비 (실측 보정용)</div>`);
+    lines.push(`</div>`);
+    lines.push(`<div class="ws-section-title">1. 절단 길이로 자르기</div>`);
+    lines.push(`<div class="ws-step-detail">절단 길이: <b>${round2(totalFeed).toFixed(1)} mm</b> (${inch}인치). 철사를 이 길이로 자른다.</div>`);
+    lines.push(`<div class="ws-section-title">2. 시작 위치 표시</div>`);
+    lines.push(`<div class="ws-positions">`);
+    let cumulativeFeed = 0;
+    r._segments.forEach((s, i) => {
+      if (s.kind === "straight") {
+        cumulativeFeed += s.length;
+      } else {
+        lines.push(`<div class="ws-position-row"><span class="ws-pos-num">${i}</span><span class="ws-pos-desc">굽힘${i} 시작 위치: <b>${round2(cumulativeFeed).toFixed(1)} mm</b></span></div>`);
+      }
+    });
+    lines.push(`</div>`);
+    lines.push(`<div class="ws-section-title">3. 굽힘 단계</div>`);
+    lines.push(`<table class="ws-bend-table">`);
+    lines.push(`<thead><tr><th>번호</th><th>표시 위치 (mm)</th><th>명령 각도</th><th>목표 각도</th><th>방향</th></tr></thead>`);
+    lines.push(`<tbody>`);
+    cumulativeFeed = 0;
+    r._segments.forEach((s, i) => {
+      if (s.kind === "straight") {
+        cumulativeFeed += s.length;
+      } else {
+        const targetAngle = s.angle;
+        const dir = targetAngle >= 0 ? "왼쪽" : "오른쪽";
+        const cmdAngle = targetAngle * r.k;
+        lines.push(`<tr><td class="center">${i}</td><td>${round2(cumulativeFeed).toFixed(1)}</td><td class="center">${(cmdAngle >= 0 ? "+" : "") + cmdAngle.toFixed(1)}°</td><td class="center">${(targetAngle >= 0 ? "+" : "") + targetAngle.toFixed(1)}°</td><td>${dir}</td></tr>`);
+      }
+    });
+    lines.push(`</tbody></table>`);
+    lines.push(`<div class="ws-section-title">4. 굽힘별 실측 각도 기록 (빈 표)</div>`);
+    lines.push(`<table class="ws-measure-table">`);
+    lines.push(`<thead><tr><th>굽힘</th><th>목표 각도</th><th>실측 각도</th><th>새 k</th><th>기록</th></tr></thead>`);
+    lines.push(`<tbody>`);
+    cumulativeFeed = 0;
+    r._segments.forEach((s, i) => {
+      if (s.kind === "bend") {
+        lines.push(`<tr><td class="center">${i}</td><td class="center">${s.angle.toFixed(1)}°</td><td></td><td></td><td></td></tr>`);
+      }
+    });
+    lines.push(`</tbody></table>`);
+    lines.push(`<div class="ws-footer">bending-copilot · https://bending-copilot.vercel.app · 실측 각도는 굽힘 직후 측정, 새 k = 기존 k × (목표 각도 ÷ 실측 각도)</div>`);
+    lines.push(`</div>`);
+    return lines.join("");
   }
 
   function generateWorkSheet(label, material, diameter, pinRadius, k, kFound, segments, geometry, totalFeed) {
@@ -821,8 +958,25 @@
     );
   });
 
+  view1to1Btn.addEventListener("click", () => {
+    if (!wireAboveContainer) return;
+    const isHidden = wireAboveContainer.style.display === "none" || wireAboveContainer.style.display === "";
+    wireAboveContainer.style.display = isHidden ? "block" : "none";
+    view1to1Btn.textContent = isHidden ? "접기" : "1:1 도안 보기";
+    if (isHidden) view1to1Btn.classList.add("active");
+    else view1to1Btn.classList.remove("active");
+  });
+  viewWorksheetBtn.addEventListener("click", () => {
+    if (!worksheetContainer) return;
+    const isHidden = worksheetContainer.style.display === "none" || worksheetContainer.style.display === "";
+    worksheetContainer.style.display = isHidden ? "block" : "none";
+    viewWorksheetBtn.textContent = isHidden ? "접기" : "작업지시서 보기";
+    if (isHidden) viewWorksheetBtn.classList.add("active");
+    else viewWorksheetBtn.classList.remove("active");
+  });
   copyWorksheetBtn.addEventListener("click", () => {
-    const text = worksheetPre.textContent;
+    const text = worksheetContainer ? worksheetContainer.innerText : 
+      (worksheetPre ? worksheetPre.textContent : "");
     if (!text) return;
     navigator.clipboard.writeText(text).then(
       () => alert("작업지시서를 클립보드에 복사했습니다."),

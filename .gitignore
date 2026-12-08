@@ -12,3 +12,6 @@
 # 빌드 출력
 output/
 node_modules/
+.vercel
+# 테스트 파일
+test_*.js
