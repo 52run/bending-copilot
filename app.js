@@ -85,6 +85,11 @@
   const kValue = $("kValue");
   const kSource = $("kSource");
   const kInfoCard = $("kInfoCard");
+  const previewShapeName = $("previewShapeName");
+  const previewCutSize = $("previewCutSize");
+  const previewMaterial = $("previewMaterial");
+  const previewPinRadius = $("previewPinRadius");
+  const previewK = $("previewK");
   const correctionTableBody = $("correctionTableBody");
   const saveCorrectionBtn = $("saveCorrectionBtn");
   const clearCorrectionBtn = $("clearCorrectionBtn");
@@ -380,18 +385,8 @@
   document.querySelectorAll(".example-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       textInput.value = btn.dataset.text;
-      // 자연어 입력 후 자동으로 해석하지는 않음 — 사용자가 '해석하기' 누름
-      // Z자 계단 예제는 구간 목록 형식이므로 바로 파싱
-      if (btn.dataset.text.startsWith("25,")) {
-        // 구간이 명확한 예제면 바로 구간 표 생성
-        const parsed = parseSegmentsList(btn.dataset.text);
-        if (parsed.segments) {
-          currentSegments = parsed.segments.slice();
-          renderSegmentTable(currentSegments);
-          segmentEditorSection.hidden = false;
-          updateMissingHint();
-        }
-      }
+      // 예시 버튼 클릭 시 바로 해석 (Solar Pro 4)
+      interpretBtn.click();
     });
   });
 
@@ -455,7 +450,10 @@
       ? `출처: 스프링백 표`
       : `출처: 스프링백 표(추정) — 기본값 1.08 사용`;
     resultK.innerHTML = `k = ${r.k.toFixed(4)}`;
-    resultKSource.innerHTML = kSourceHtml;
+    const srcLabel = r.kSource || (r.kFound ? "스프링백 표" : "스프링백 표(추정) — 기본값 1.08 사용");
+    resultKSource.innerHTML = r.storedK
+      ? `출처: 실측 보정 ${getCorrectionHistory().length}회 · ${srcLabel}`
+      : `출처: ${srcLabel}`;
     if (kValue) kValue.textContent = `k = ${r.k.toFixed(3)}`;
     if (kSource) kSource.textContent = kSourceHtml;
     if (kInfoCard) {
@@ -488,6 +486,16 @@
     // SVG 미리보기 (카드 폭에 맞게 크게)
     svgPreviewContainer.innerHTML = r.svgPreview || "";
 
+    // 미리보기 제목 + 메타
+    const shapeName = r.label || "";
+    const cutSize = (r.totalFeed != null ? round2(r.totalFeed).toFixed(1) + " mm" : "-");
+    if (previewShapeName) previewShapeName.textContent = shapeName;
+    if (previewCutSize) previewCutSize.textContent = "절단 " + cutSize;
+    if (previewMaterial) previewMaterial.textContent = (r.material || "-") + " " + (r.diameter != null ? r.diameter.toFixed(1) + "mm" : "");
+    if (previewPinRadius) previewPinRadius.textContent = "핀 반경 " + (r.pinRadius != null ? r.pinRadius.toFixed(1) + "mm" : "");
+    const kSrcTxt = r.kFound ? "k " + r.k.toFixed(3) + " (추정)" : "k " + r.k.toFixed(3) + " (기본)";
+    if (previewK) previewK.textContent = kSrcTxt;
+
     // 1:1 도안 (실제 크기)
     svgScaleContainer.innerHTML = r.svgScale1to1 || "";
 
@@ -506,15 +514,20 @@
       handworkInner.innerHTML = generateHandworkCard(r);
     }
 
-    // 철사 위 표시 (초기 숨김)
+    // 1:1 도안 + 철사 위 표시: 초기 숨김
+    if (svgScaleContainer) {
+      svgScaleContainer.innerHTML = r.svgScale1to1 || "";
+      svgScaleContainer.style.display = "none";
+    }
     if (wireAboveContainer) {
       wireAboveContainer.innerHTML = r.wireAboveSvg || "";
       wireAboveContainer.style.display = "none";
     }
 
-    // 작업지시서 (표 HTML)
+    // 작업지시서 (표 HTML): 초기 숨김
     if (worksheetContainer) {
       worksheetContainer.innerHTML = generateWorksheetHTML(r);
+      worksheetContainer.style.display = "none";
     }
 
     // 요약 테이블
@@ -538,16 +551,11 @@
       summaryTableBody.appendChild(tr);
     });
 
-    // FEED/BEND 명령 (연회색 코드 박스)
-    const sketch = generateSketch(
-      r.commands,
-      parseInt(stepsPerMm.value, 10) || 80,
-      parseInt(stepsPerDeg.value, 10) || 3,
-      parseInt(feederPin.value, 10) || 2,
-      parseInt(benderPin.value, 10) || 3
-    );
-    commandsPre.textContent = sketch;
-    sketchPre.textContent = sketch;
+    // FEED/BEND 명령 목록 (연회색 코드 박스 - 명령만)
+    commandsPre.textContent = r.commands.join("\n");
+
+    // 스케치(숨김, viewSketchBtn 클릭 시 표시)
+    sketchPre.textContent = "";
 
     // 실측 보정 테이블
     renderCorrectionTable(r);
@@ -577,40 +585,47 @@
 
   function renderCorrectionTable(r) {
     correctionTableBody.innerHTML = "";
-    // 굽힘별로 행 생성
-    r._geometry.bends.forEach((br, idx) => {
+    correctionKInfo.innerHTML = "";
+    correctionMessage.innerHTML = "";
+    if (recalcFromCorrectionBtn) recalcFromCorrectionBtn.disabled = true;
+
+    // 상단: 현재 k와 출처
+    const srcTxt = r.kSource || (r.kFound ? "스프링백 표" : "기본값 1.08");
+    correctionKInfo.innerHTML = `<div class="correction-k-row">현재 k = ${r.k.toFixed(4)} &nbsp;·&nbsp; 출처: ${srcTxt}${r.storedK ? " (실측 보정 적용)" : ""}</div>`;
+
+    // 굽힘별 행
+    const bends = r._geometry.bends || [];
+    bends.forEach((br, idx) => {
       const tr = document.createElement("tr");
       const td1 = document.createElement("td");
       td1.textContent = `굽힘${idx + 1}`;
-      const td2 = document.createElement("td");
+      td1.className = "center";
+
+      const td2 = document.createElement("td");  // 목표 (°│명령°)
+      const target = br.angle;
+      const cmd = br.cmdAngle != null ? br.cmdAngle : target * r.k;
+      td2.innerHTML = `<span class="corr-target">${target >= 0 ? "+" : ""}${target.toFixed(1)}°</span> <span class="corr-cmd-label">│ 명령 ${cmd >= 0 ? "+" : ""}${cmd.toFixed(1)}°</span>`;
       td2.className = "num";
-      td2.textContent = br.angle.toFixed(1) + "°";
-      const td3 = document.createElement("td");
-      td3.className = "num";
+
+      const td3 = document.createElement("td");  // 명령°
+      td3.textContent = (cmd >= 0 ? "+" : "") + cmd.toFixed(1) + "°";
+      td3.className = "center num";
+
+      const td4 = document.createElement("td");  // 실측 각도 입력
       const inp = document.createElement("input");
       inp.type = "number";
       inp.step = "0.1";
       inp.placeholder = "실측 각도";
       inp.dataset.idx = idx;
       inp.addEventListener("input", onCorrectionInput);
-      td3.appendChild(inp);
-      const td4 = document.createElement("td");
+      td4.appendChild(inp);
       td4.className = "num";
-      td4.id = `corrNewK_${idx}`;
-      td4.textContent = "-";
-      const td5 = document.createElement("td");
-      td5.className = "center";
-      const delBtn = document.createElement("button");
-      delBtn.textContent = "✕";
-      delBtn.className = "secondary-btn";
-      delBtn.style.fontSize = "12px";
-      delBtn.style.padding = "2px 8px";
-      delBtn.addEventListener("click", () => {
-        // 행 삭제 대신 값 클리어
-        inp.value = "";
-        td4.textContent = "-";
-      });
-      td5.appendChild(delBtn);
+
+      const td5 = document.createElement("td");  // 실측/목표
+      td5.id = `corrRatio_${idx}`;
+      td5.textContent = "-";
+      td5.className = "center num";
+
       tr.appendChild(td1);
       tr.appendChild(td2);
       tr.appendChild(td3);
@@ -619,7 +634,6 @@
       correctionTableBody.appendChild(tr);
     });
 
-    // 기존 보정 기록 표시
     renderCorrectionHistory();
   }
 
@@ -627,57 +641,82 @@
     const inp = e.target;
     const idx = parseInt(inp.dataset.idx, 10);
     const measured = parseFloat(inp.value);
-    if (!isNaN(measured) && measured !== 0) {
+    const ratioEl = document.getElementById(`corrRatio_${idx}`);
+    if (!isNaN(measured) && measured !== 0 && ratioEl) {
       const bends = lastResult?._geometry?.bends || [];
       if (bends[idx]) {
         const target = bends[idx].angle;
-        const newK = round2(bends[idx] ? (lastResult.k * (target / measured)) : 0);
-        // 실제로는: old_k × (target / measured)
-        const oldK = lastResult.k;
-        const calcK = round2(oldK * (target / measured));
-        document.getElementById(`corrNewK_${idx}`).textContent = calcK.toFixed(4);
+        const ratio = target / measured;
+        ratioEl.textContent = ratio.toFixed(3);
       }
-    } else {
-      document.getElementById(`corrNewK_${idx}`).textContent = "-";
+    } else if (ratioEl) {
+      ratioEl.textContent = "-";
     }
   }
 
   function saveCorrection() {
-    const history = getCorrectionHistory();
-    const newEntries = [];
+    const messageEl = document.getElementById("correctionMessage") || correctionMessage;
+    const bends = lastResult?._geometry?.bends || [];
+    const measuredList = [];
+
     correctionTableBody.querySelectorAll("tr").forEach((tr) => {
       const idxEl = tr.children[0]?.textContent?.match(/\d+/);
-      const measuredEl = tr.children[2]?.querySelector("input")?.value;
-      if (idxEl && measuredEl) {
+      const inp = tr.children[3]?.querySelector("input");
+      if (idxEl && inp && inp.value) {
         const idx = parseInt(idxEl[0], 10);
-        const measured = parseFloat(measuredEl);
+        const measured = parseFloat(inp.value);
         if (!isNaN(measured) && measured !== 0) {
-          const bend = lastResult._geometry.bends[idx];
+          const bend = bends[idx];
           if (!bend) return;
-          const target = bend.angle;
-          const oldK = lastResult.k;
-          const newK = round2(oldK * (target / measured));
-          newEntries.push({
-            idx,
-            target: target.toFixed(1),
-            measured: measured.toFixed(1),
-            oldK: oldK.toFixed(4),
-            newK: newK.toFixed(4),
-            material: lastResult.material,
-            diameter: lastResult.diameter,
-            date: new Date().toISOString().slice(0, 10),
-          });
+          measuredList.push({ idx, target: bend.angle, measured: Math.abs(measured) });
         }
       }
     });
-    if (!newEntries.length) {
-      alert("저장할 실측 값이 없습니다. 실측 각도를 입력해주세요.");
+
+    if (measuredList.length === 0) {
+      if (messageEl) messageEl.innerHTML = '<span class="correction-msg warning">저장할 실측 값이 없습니다. 실측 각도를 입력해주세요.</span>';
       return;
     }
-    history.push(...newEntries);
+
+    // 목표 합 / 실측 합으로 새 k 계산
+    const totalTarget = measuredList.reduce((a, b) => a + Math.abs(b.target), 0);
+    const totalMeasured = measuredList.reduce((a, b) => a + b.measured, 0);
+    const oldK = lastResult.k;
+    const newK = round2(oldK * (totalTarget / totalMeasured));
+
+    // 재질·직경·핀 반경별 localStorage 저장
+    try {
+      const stored = JSON.parse(localStorage.getItem("bending_k_stored") || "{}");
+      const matchKey = JSON.stringify([
+        (lastResult.material || "").toLowerCase().trim(),
+        Math.round((lastResult.diameter || 0) * 1000) / 1000,
+        Math.round((lastResult.pinRadius || 0) * 1000) / 1000,
+      ]);
+      stored[matchKey] = newK;
+      localStorage.setItem("bending_k_stored", JSON.stringify(stored));
+    } catch (_) { /* localStorage 불가 시 무시 */ }
+
+    // 화면 메시지 (초록색)
+    if (messageEl) {
+      messageEl.innerHTML = `<span class="correction-msg success">보정 저장 완료: k ${oldK.toFixed(3)} → ${newK.toFixed(3)} (목표 합 ${totalTarget.toFixed(1)}° / 실측 합 ${totalMeasured.toFixed(1)}°, ${measuredList.length}개 굽힘 기준)</span>`;
+    }
+
+    // 보정값으로 다시 계산 버튼 활성화
+    if (recalcFromCorrectionBtn) recalcFromCorrectionBtn.disabled = false;
+
+    // 보정 기록 저장
+    const history = getCorrectionHistory();
+    history.push({
+      date: new Date().toISOString().slice(0, 10),
+      material: lastResult.material || "",
+      diameter: lastResult.diameter != null ? lastResult.diameter.toFixed(1) : "-",
+      pinRadius: lastResult.pinRadius != null ? lastResult.pinRadius.toFixed(1) : "-",
+      kOld: oldK.toFixed(4),
+      kNew: newK.toFixed(4),
+      bendCount: measuredList.length,
+    });
     setCorrectionHistory(history);
     renderCorrectionHistory();
-    alert(`보정 기록 ${newEntries.length}건 저장 완료.`);
   }
 
   function renderCorrectionHistory() {
@@ -689,12 +728,25 @@
     correctionHistory.hidden = false;
     correctionHistoryList.innerHTML = "";
     const recent = history.slice(-10).reverse();
+    if (recent.length === 0) return;
+
+    // 표 생성 (correctionHistoryList는 div, 내부에 표 삽입)
+    let tbl = '<table class="correction-history-table"><thead><tr>' +
+      '<th>날짜</th><th>재질</th><th>직경(mm)</th><th>핀반경(mm)</th><th>k 사용</th><th>k 새</th><th>굽힘 수</th>' +
+      '</tr></thead><tbody>';
     recent.forEach((entry) => {
-      const div = document.createElement("div");
-      div.className = "correction-history-item";
-      div.innerHTML = `[${entry.date}] ${entry.material} ${entry.diameter}mm 굽힘${entry.idx+1}: 목표 ${entry.target}° / 실측 ${entry.measured}° → k ${entry.oldK} → ${entry.newK}`;
-      correctionHistoryList.appendChild(div);
+      tbl += '<tr>' +
+        `<td>${entry.date}</td>` +
+        `<td>${entry.material || "-"}</td>` +
+        `<td class="num">${entry.diameter || "-"}</td>` +
+        `<td class="num">${entry.pinRadius || "-"}</td>` +
+        `<td class="num">${entry.kOld}</td>` +
+        `<td class="num">${entry.kNew}</td>` +
+        `<td class="center">${entry.bendCount}</td>` +
+        '</tr>';
     });
+    tbl += '</tbody></table>';
+    correctionHistoryList.innerHTML = tbl;
   }
 
   // 수작업용 카드 HTML (절단 길이 박스 + 굽힘별 시작 위치)
@@ -702,19 +754,23 @@
     const lines = [];
     const totalFeed = r.totalFeed != null ? r.totalFeed : 0;
     const inch = (totalFeed / 25.4).toFixed(2);
-    lines.push(`<div class="hw-title">수작업용 1:1 도안 작업지시서</div>`);
+    // 제목 중복 방지: h3이 이미 card에 있으므로 handworkInner에는 hw-title 생략
     lines.push(`<div class="hw-cut-box">
       <div class="hw-cut-value">${round2(totalFeed).toFixed(1)} mm</div>
       <div class="hw-cut-sub">철사를 이 길이로 자르세요 (${inch}인치)</div>
     </div>`);
     lines.push(`<div class="hw-meta">재질: ${r.material || "-"}, 직경: ${r.diameter != null ? r.diameter.toFixed(1) + "mm" : "-"}, 핀 반경: ${r.pinRadius != null ? r.pinRadius.toFixed(1) + "mm" : "-"}, k: ${r.k.toFixed(3)}</div>`);
+    // 굽힘 시작 위치 = 해당 굽힘 직전까지의 FEED 합 (geometry.feeds 기준)
     lines.push(`<div class="hw-bend-positions">`);
-    let cumulativeFeed = 0;
+    const feeds = r._geometry.feeds || [];
+    let bendCount = 0;
+    let cumulativeFeedByFeed = 0;
     r._segments.forEach((s, i) => {
       if (s.kind === "straight") {
-        cumulativeFeed += s.length;
+        cumulativeFeedByFeed += feeds[i] || 0;
       } else {
-        lines.push(`<div class="hw-bend-row"><span class="hw-bend-label">굽힘${i} 시작 위치</span><span class="hw-bend-val">${round2(cumulativeFeed).toFixed(1)} mm</span></div>`);
+        bendCount++;
+        lines.push(`<div class="hw-bend-row"><span class="hw-bend-label">굽힘${bendCount} 시작 위치</span><span class="hw-bend-val">${round2(cumulativeFeedByFeed).toFixed(1)} mm</span></div>`);
       }
     });
     lines.push(`</div>`);
@@ -887,14 +943,35 @@
   }
 
   clearCorrectionBtn.addEventListener("click", () => {
-    if (confirm("보정 기록 전체를 지우시겠습니까?")) {
+    if (confirm("보정 기록과 저장된 k를 모두 지우시겠습니까?")) {
       setCorrectionHistory([]);
+      try { localStorage.removeItem("bending_k_stored"); } catch (_) {}
       correctionHistory.hidden = true;
       correctionHistoryList.innerHTML = "";
+      correctionMessage.innerHTML = '<span class="correction-msg info">보정이 전체 삭제되었습니다.</span>';
+      // 현재 계산 결과 재렌더링 (k 초기화)
+      if (lastResult) renderResult(lastResult);
     }
   });
 
   saveCorrectionBtn.addEventListener("click", saveCorrection);
+  recalcFromCorrectionBtn.addEventListener("click", () => {
+    // 저장된 k로 현재 결과 재계산
+    if (!lastResult) return;
+    const ad = {
+      segments: lastResult._segments,
+      material: lastResult.material,
+      diameter: lastResult.diameter,
+      pinRadius: lastResult.pinRadius,
+      startDirection: lastResult.startDirection,
+    };
+    const newRes = calculateWithSvg(ad);
+    lastResult = newRes;
+    renderResult(newRes);
+    const msgEl = document.getElementById("correctionMessage") || correctionMessage;
+    if (msgEl) msgEl.innerHTML = '<span class="correction-msg info">저장된 보정 k로 재계산 완료.</span>';
+  });
+
 
   // ===========================================================================
   // SVG 인쇄 / 다운로드
@@ -940,6 +1017,17 @@
   // ===========================================================================
   // 복사
   // ===========================================================================
+  downloadScaleBtn.addEventListener("click", () => {
+    const svgStr = svgScaleContainer ? svgScaleContainer.innerHTML : "";
+    if (!svgStr) return;
+    const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "bending_1to1_" + Date.now() + ".svg";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
   copyCmdsBtn.addEventListener("click", () => {
     const text = commandsPre.textContent;
     if (!text) return;
@@ -959,20 +1047,26 @@
   });
 
   view1to1Btn.addEventListener("click", () => {
-    if (!wireAboveContainer) return;
-    const isHidden = wireAboveContainer.style.display === "none" || wireAboveContainer.style.display === "";
-    wireAboveContainer.style.display = isHidden ? "block" : "none";
-    view1to1Btn.textContent = isHidden ? "접기" : "1:1 도안 보기";
-    if (isHidden) view1to1Btn.classList.add("active");
+    if (!svgScaleContainer || !wireAboveContainer) return;
+    const isHiddenSvg = svgScaleContainer.style.display === "none" || svgScaleContainer.style.display === "";
+    const isHiddenWire = wireAboveContainer.style.display === "none" || wireAboveContainer.style.display === "";
+    svgScaleContainer.style.display = isHiddenSvg ? "block" : "none";
+    wireAboveContainer.style.display = isHiddenWire ? "block" : "none";
+    view1to1Btn.textContent = (isHiddenSvg && isHiddenWire) ? "접기" : "1:1 도안 보기";
+    if (isHiddenSvg && isHiddenWire) view1to1Btn.classList.add("active");
     else view1to1Btn.classList.remove("active");
+    // 작업지시서는 접기
+    if (worksheetContainer) worksheetContainer.style.display = "none";
   });
   viewWorksheetBtn.addEventListener("click", () => {
-    if (!worksheetContainer) return;
-    const isHidden = worksheetContainer.style.display === "none" || worksheetContainer.style.display === "";
-    worksheetContainer.style.display = isHidden ? "block" : "none";
-    viewWorksheetBtn.textContent = isHidden ? "접기" : "작업지시서 보기";
-    if (isHidden) viewWorksheetBtn.classList.add("active");
+    if (!worksheetContainer || !svgScaleContainer || !wireAboveContainer) return;
+    const isHiddenWs = worksheetContainer.style.display === "none" || worksheetContainer.style.display === "";
+    worksheetContainer.style.display = isHiddenWs ? "block" : "none";
+    viewWorksheetBtn.textContent = isHiddenWs ? "접기" : "작업지시서 보기";
+    if (isHiddenWs) viewWorksheetBtn.classList.add("active");
     else viewWorksheetBtn.classList.remove("active");
+    svgScaleContainer.style.display = "none";
+    wireAboveContainer.style.display = "none";
   });
   copyWorksheetBtn.addEventListener("click", () => {
     const text = worksheetContainer ? worksheetContainer.innerText : 
@@ -1007,6 +1101,8 @@
     );
     currentSketch = sketch;
     sketchPre.textContent = sketch;
+    sketchPre.classList.add("show");
+    viewSketchBtn.textContent = "접기";
   });
 
   downloadSketchBtn.addEventListener("click", () => {

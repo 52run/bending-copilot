@@ -746,3 +746,129 @@ footer p { margin-bottom: 2px; }
   min-height: 80px;
   display: block;
 }
+
+/* sketchPre: 스케치 보기 전까지 숨김 */
+#sketchPre {
+  display: none;
+}
+#sketchPre.show {
+  display: block;
+}
+
+/* 미리보기 카드: 제목 + 메타 */
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.preview-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.preview-cut {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d4ed8;
+  margin-left: 8px;
+}
+.preview-meta {
+  font-size: 12px;
+  color: #6b7280;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 실측 보정 표 스타일 */
+.correction-k-info {
+  font-size: 13px;
+  color: #4b5563;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+.correction-k-row {
+  font-weight: 600;
+  color: var(--ink);
+}
+.correction-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.correction-table th, .correction-table td {
+  border: 1px solid #e5e7eb;
+  padding: 4px 6px;
+  text-align: left;
+}
+.correction-table th {
+  background: #f3f4f6;
+  color: #4b5563;
+  font-weight: 600;
+}
+.correction-table td.center, .correction-table th.center {
+  text-align: center;
+}
+.correction-table td.num {
+  text-align: right;
+}
+.correction-target { color: var(--ink); font-weight: 600; }
+.corr-cmd-label { color: #9ca3af; font-size: 11px; margin-left: 2px; }
+.correction-message {
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  min-height: 20px;
+}
+.correction-msg.success {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  font-weight: 600;
+}
+.correction-msg.warning {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+.correction-msg.info {
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+.correction-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.correction-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.correction-history-table th, .correction-history-table td {
+  border: 1px solid #e5e7eb;
+  padding: 3px 6px;
+  text-align: left;
+}
+.correction-history-table th {
+  background: #f3f4f6;
+  color: #4b5563;
+  font-weight: 600;
+}
+.correction-history-table td.num {
+  text-align: right;
+}
+.correction-history-table td.center {
+  text-align: center;
+}

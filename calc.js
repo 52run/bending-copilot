@@ -48,12 +48,25 @@ function buildSpringbackTable() {
 
 const SPRINGBACK_TABLE = buildSpringbackTable();
 
-function lookupK(material, diameter, defaultK = DEFAULT_K) {
+function lookupK(material, diameter, pinRadius, defaultK = DEFAULT_K) {
+  // 1. localStorage에 저장된 사용자 보정 k 우선 확인
+  try {
+    const stored = localStorage.getItem("bending_k_stored");
+    if (stored) {
+      const all = JSON.parse(stored);
+      const matchKey = JSON.stringify([material.toLowerCase().trim(), Math.round(diameter * 1000) / 1000, Math.round(pinRadius * 1000) / 1000]);
+      if (all[matchKey] != null && all[matchKey] > 0) {
+        return { k: all[matchKey], found: true, source: "실측 보정", stored: true };
+      }
+    }
+  } catch (_) { /* localStorage 불가 시 무시 */ }
+
+  // 2. 스프링백 표 확인
   const key = [material.toLowerCase().trim(), Math.round(diameter * 1000) / 1000];
   if (SPRINGBACK_TABLE.hasOwnProperty(key)) {
-    return { k: SPRINGBACK_TABLE[key], found: true };
+    return { k: SPRINGBACK_TABLE[key], found: true, source: "스프링백 표", stored: false };
   }
-  return { k: defaultK, found: false };
+  return { k: defaultK, found: false, source: "기본값", stored: false };
 }
 
 // ===========================================================================
@@ -367,10 +380,13 @@ function _pathPoints(segments, straight) {
   return pts;
 }
 
-function genSvgPreview(segments, straight, geometry) {
+function genSvgPreview(segments, straight, geometry, margin_mm = 15) {
+  // 미리보기: 카드 폭에 맞춰 크게, 선 굵게, 굽힘 라벨+시작/끝 표시 포함
+  // genSvgScale1to1과 동일한 기하 + 라벨 로직, SVG 출력만 반응형으로
   const rho = geometry.rho;
   const pts = [[0.0, 0.0]];
   let direction = START_DIRECTION;
+  const labels = [];
 
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
@@ -391,6 +407,8 @@ function genSvgPreview(segments, straight, geometry) {
       }
       pts.push(...arcPts);
       direction += seg.angle;
+      const fm = f0 + seg.angle / 2;
+      labels.push({ labelX: cx + (rho + 8) * Math.cos(fm * Math.PI / 180.0), labelY: cy - (rho + 8) * Math.sin(fm * Math.PI / 180.0) });
     }
     if (seg.kind === "straight") {
       const s = straight[i];
@@ -398,44 +416,70 @@ function genSvgPreview(segments, straight, geometry) {
         pts.push(pts[pts.length - 1]);
       } else {
         const rad = direction * Math.PI / 180.0;
-        pts.push([
-          pts[pts.length - 1][0] + Math.cos(rad) * s,
-          pts[pts.length - 1][1] - Math.sin(rad) * s,
-        ]);
+        pts.push([pts[pts.length - 1][0] + Math.cos(rad) * s, pts[pts.length - 1][1] - Math.sin(rad) * s]);
       }
     }
   }
 
   const xs = pts.map(p => p[0]);
   const ys = pts.map(p => p[1]);
-  const mnX = Math.min(...xs);
-  const mxX = Math.max(...xs);
-  const mnY = Math.min(...ys);
-  const mxY = Math.max(...ys);
-  const margin = 25;
-  const scale = 4;
-  const W = (mxX - mnX) * scale + 2 * margin;
-  const H = (mxY - mnY) * scale + 2 * margin;
+  for (const lb of labels) { xs.push(lb.labelX); ys.push(lb.labelY); }
+  const mnX = Math.min(...xs) - margin_mm;
+  const mxX = Math.max(...xs) + margin_mm;
+  const mnY = Math.min(...ys) - margin_mm;
+  const mxY = Math.max(...ys) + margin_mm;
+  const W = Math.max(mxX - mnX, 20);
+  const H = Math.max(mxY - mnY, 20);
 
-  const tx = (x) => (x - mnX) * scale + margin;
-  const ty = (y) => (y - mnY) * scale + margin;
+  const tx = (x) => x - mnX;
+  const ty = (y) => y - mnY;
 
-  const d = "M " + pts.map((p, idx) => `${tx(p[0]).toFixed(1)} ${ty(p[1]).toFixed(1)}`).join(" L ");
-
+  const d = "M " + pts.map(p => `${tx(p[0]).toFixed(2)} ${ty(p[1]).toFixed(2)}`).join(" L ");
   const startPt = pts[0];
   const endPt = pts[pts.length - 1];
+  const isClosed = (Math.abs(startPt[0] - endPt[0]) < 0.01 && Math.abs(startPt[1] - endPt[1]) < 0.01);
+
+  // 굽힘 라벨 + 시작/끝 표시
+  let labelMarkers = "";
+  labels.forEach((lb, idx) => {
+    const bx = tx(lb.labelX), by = ty(lb.labelY);
+    labelMarkers += `<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="2" fill="#c0392b"/>`;
+    labelMarkers += `<text x="${(bx + 3).toFixed(2)}" y="${(by - 2).toFixed(2)}" font-family="sans-serif" font-size="3.5" font-weight="bold" fill="#c0392b">${idx + 1}</text>`;
+  });
+
+  let startMarker = "";
+  if (isClosed) {
+    startMarker = `<circle cx="${tx(startPt[0]).toFixed(2)}" cy="${ty(startPt[1]).toFixed(2)}" r="2.5" fill="#c0392b"/>`;
+    startMarker += `<text x="${(tx(startPt[0]) + 4).toFixed(2)}" y="${(ty(startPt[1]) - 3).toFixed(2)}" font-family="sans-serif" font-size="4" font-weight="bold" fill="#27ae60">시작/끝</text>`;
+  } else {
+    startMarker = `<circle cx="${tx(startPt[0]).toFixed(2)}" cy="${ty(startPt[1]).toFixed(2)}" r="2" fill="#c0392b"/>`;
+    startMarker += `<text x="${(tx(startPt[0]) + 4).toFixed(2)}" y="${(ty(startPt[1]) - 3).toFixed(2)}" font-family="sans-serif" font-size="4" font-weight="bold" fill="#27ae60">시작</text>`;
+    startMarker += `<circle cx="${tx(endPt[0]).toFixed(2)}" cy="${ty(endPt[1]).toFixed(2)}" r="2" fill="#1a5fb4"/>`;
+    startMarker += `<text x="${(tx(endPt[0]) + 4).toFixed(2)}" y="${(ty(endPt[1]) + 6).toFixed(2)}" font-family="sans-serif" font-size="4" fill="#555">끝</text>`;
+  }
+
+  // 10mm 막대
+  const scaleBarX = margin_mm;
+  const scaleBarY = H - margin_mm - 2;
+  const scaleBar = `
+    <line x1="${scaleBarX.toFixed(1)}" y1="${scaleBarY.toFixed(1)}" x2="${(scaleBarX + 10).toFixed(1)}" y2="${scaleBarY.toFixed(1)}" stroke="#333" stroke-width="0.5"/>
+    <line x1="${scaleBarX.toFixed(1)}" y1="${(scaleBarY - 2).toFixed(1)}" x2="${scaleBarX.toFixed(1)}" y2="${(scaleBarY + 2).toFixed(1)}" stroke="#333" stroke-width="0.5"/>
+    <line x1="${(scaleBarX + 10).toFixed(1)}" y1="${(scaleBarY - 2).toFixed(1)}" x2="${(scaleBarX + 10).toFixed(1)}" y2="${(scaleBarY + 2).toFixed(1)}" stroke="#333" stroke-width="0.5"/>
+    <text x="${(scaleBarX + 1).toFixed(1)}" y="${(scaleBarY - 4).toFixed(1)}" font-family="sans-serif" font-size="3.5" fill="#333">10 mm</text>`;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" width="100%" height="auto" style="max-width:100%;background:#fafafa;border:1px solid #e5e7eb;border-radius:6px;">
   <rect x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}" fill="#fafafa"/>
-  <path d="${d}" fill="none" stroke="#1a5fb4" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="${tx(startPt[0]).toFixed(1)}" cy="${ty(startPt[1]).toFixed(1)}" r="1" fill="#1a5fb4"/>
-  <circle cx="${tx(endPt[0]).toFixed(1)}" cy="${ty(endPt[1]).toFixed(1)}" r="1" fill="#1a5fb4"/>
-  <text x="${tx(startPt[0]).toFixed(1)}" y="${(ty(startPt[1]) - 3).toFixed(1)}" font-family="sans-serif" font-size="3" fill="#333">시작</text>
-  <text x="${tx(endPt[0]).toFixed(1)}" y="${(ty(endPt[1]) + 6).toFixed(1)}" font-family="sans-serif" font-size="3" fill="#333">끝</text>
+  <!-- 철사 중심선 (굵은 파란 선) -->
+  <path d="${d}" fill="none" stroke="#1a5fb4" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 굽힘 위치 라벨 -->
+  ${labelMarkers}
+  <!-- 시작/끝 -->
+  ${startMarker}
+  <!-- 10mm 확인 막대 -->
+  ${scaleBar}
 </svg>`;
 }
-
 function genSvgScale1to1(segments, straight, geometry, margin_mm = 12) {
   // 1:1 실제 크기 SVG (1mm = 1단위)
   // 시작 방향 90°(위쪽) → y 감소(SVG에서 위)로 가도록 sin 부호 반전 적용
@@ -465,8 +509,8 @@ function genSvgScale1to1(segments, straight, geometry, margin_mm = 12) {
       direction += seg.angle;
       // 굽힘 라벨 점 (호 중간 각도)
       const fm = f0 + seg.angle / 2;
-      const labelX = cx + (rho + 4) * Math.cos(fm * Math.PI / 180.0);
-      const labelY = cy - (rho + 4) * Math.sin(fm * Math.PI / 180.0);
+      const labelX = cx + (rho + 8) * Math.cos(fm * Math.PI / 180.0);
+      const labelY = cy - (rho + 8) * Math.sin(fm * Math.PI / 180.0);
       // SVG 좌표 변환 전에 labels에 원본 좌표 저장 (range 계산에 사용)
       labels.push({ labelX, labelY, idx: labels.length });
     }
@@ -874,7 +918,7 @@ function calculate(ad) {
     return { status: "missing", missing, message: "다음 값이 필요합니다: " + missing.join(", ") };
   }
 
-  const kResult = lookupK(material, diameter);
+  const kResult = lookupK(material, diameter, pinRadius);
   const geom = computeGeometry(segments, pinRadius, diameter, kResult.k);
   const { warnings, suggestions } = checkWarnings(segments, geom.straight, geom);
 
@@ -891,6 +935,8 @@ function calculate(ad) {
     rho: Math.round(geom.rho * 1000) / 1000,
     k: kResult.k,
     kFound: kResult.found,
+    kSource: kResult.source || "",
+    storedK: kResult.stored || false,
     kNote: kResult.found ? "" : `재질·직경 조합('${material}', ${diameter}mm)이 springback 표에 없어 강선 기본값 ${DEFAULT_K}을 사용함`,
     commands,
     table,

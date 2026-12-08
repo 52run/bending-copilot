@@ -131,7 +131,6 @@
         </div>
         <div class="arduino-actions">
           <button id="copyCmdsBtn" class="secondary-btn">복사</button>
-          <button id="downloadScaleBtn" class="secondary-btn">SVG 다운로드</button>
           <button id="downloadSketchBtn" class="secondary-btn">.ino 다운로드</button>
           <button id="viewSketchBtn" class="secondary-btn">스케치 보기</button>
         </div>
@@ -160,9 +159,8 @@
         </div>
         <div class="handwork-actions">
           <button id="view1to1Btn" class="secondary-btn">1:1 도안 보기</button>
+          <button id="downloadScaleBtn" class="secondary-btn">SVG 다운로드</button>
           <button id="viewWorksheetBtn" class="secondary-btn">작업지시서 보기</button>
-          <button id="copyWorksheetBtn" class="secondary-btn">복사</button>
-          <button id="printWorksheetBtn" class="secondary-btn">인쇄</button>
           <button id="handworkPrintBtn" class="primary-btn">인쇄 (실제 크기)</button>
         </div>
         <details id="handworkExpand" class="handwork-expand">
@@ -176,44 +174,40 @@
 
       <!-- 4. 미리보기 카드 -->
       <div class="result-card preview-card">
-        <h3>와이어 중심선 미리보기</h3>
+        <div class="preview-header">
+          <div class="preview-title">
+            <span id="previewShapeName"></span>
+            <span id="previewCutSize" class="preview-cut"></span>
+          </div>
+          <div class="preview-meta">
+            <span id="previewMaterial"></span>
+            <span id="previewPinRadius"></span>
+            <span id="previewK"></span>
+          </div>
+        </div>
         <div id="svgPreviewContainer" class="svg-container preview-svg"></div>
         <div class="sketch-actions">
           <button id="printScaleBtn" class="secondary-btn">인쇄 (실제 크기)</button>
         </div>
       </div>
 
-      <!-- 3-1. 구간 표 요약 -->
-      <div class="result-card wide">
-        <h3>구간 표 요약</h3>
-        <table class="summary-table">
-          <thead>
-            <tr><th>구간</th><th>종류</th><th>길이(mm)</th><th>각도/도</th></tr>
-          </thead>
-          <tbody id="summaryTableBody"></tbody>
-        </table>
-      </div>
-
-      <!-- 3-2. FEED/BEND 명령 + 작업지시서 텍스트 -->
-      <div class="result-card wide">
-        <h3>FEED/BEND 명령 + 작업지시서</h3>
-        <pre id="worksheetPre" class="worksheet-pre"></pre>
-      </div>
-
       <!-- 5. 실측 보정 + 사용 전 확인 (맨 아래) -->
       <div id="correctionSection">
         <div class="result-card wide correction-card">
           <h3>실측 보정 (스프링백 k 재계산)</h3>
+          <div id="correctionKInfo" class="correction-k-info"></div>
           <div id="correctionTableContainer">
             <table class="correction-table">
               <thead>
-                <tr><th>굽힘</th><th>목표 각도</th><th>실측 각도 입력</th><th>새 k</th><th></th></tr>
+                <tr><th>굽힘</th><th>목표 (°│명령°)</th><th>명령°</th><th>실측 각도 입력</th><th>실측/목표</th></tr>
               </thead>
               <tbody id="correctionTableBody"></tbody>
             </table>
           </div>
+          <div id="correctionMessage" class="correction-message"></div>
           <div class="correction-actions">
             <button id="saveCorrectionBtn" class="primary-btn">보정 저장 (localStorage)</button>
+            <button id="recalcFromCorrectionBtn" class="secondary-btn" disabled>보정값으로 다시 계산</button>
             <button id="clearCorrectionBtn" class="secondary-btn">기록 전체 삭제</button>
           </div>
           <div id="correctionHistory" class="correction-history" hidden>
