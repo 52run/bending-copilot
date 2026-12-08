@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>벤딩 코파일럿 · 와이어 벤딩 계산</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>벤딩 코파일럿</h1>
+    <p class="subtitle">말 한마디로 스프링백까지 보정된 굽힘 지시를 받아보세요</p>
+  </header>
+
+  <main>
+    <!-- 입력 섹션 -->
+    <section class="input-section">
+      <h2>1. 만들 모양 입력</h2>
+
+      <div class="input-row">
+        <textarea id="textInput" rows="2" placeholder="예: ㄷ자 가로40 세로25 1mm 강선, 핀 반경 5"></textarea>
+        <button id="interpretBtn" class="primary-btn">해석하기</button>
+      </div>
+
+      <div class="example-btns">
+        <span class="example-label">예시:</span>
+        <button class="example-btn" data-text="ㄷ자 가로40 세로25 1mm 강선 핀 반경 5mm">ㄷ자 40×25</button>
+        <button class="example-btn" data-text="15 +90 30 +90 30 +90 30 +90 15">ㅁ자 30×30</button>
+        <button class="example-btn" data-text="ㄱ자 가로20 세로30 1mm 강선 핀 반경 5mm">ㄱ자 20×30</button>
+        <button class="example-btn" data-text="25, +90, 40, -90, 25">Z자 계단</button>
+      </div>
+
+      <details class="expandable">
+        <summary>구간 목록 직접 입력 (선택)</summary>
+        <div class="inner">
+          <p>직선 길이(mm), 굽힘 각도(°)를 번갈아 적어주세요. 각도 부호: +왼쪽, -오른쪽. 홀수 개여야 합니다.</p>
+          <input type="text" id="segmentsInput" placeholder="예: 25, +90, 40, -90, 25">
+          <button id="parseSegmentsBtn">입력값 확인</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- 파라미터 섹션 -->
+    <section class="input-section">
+      <h2>2. 재질·치수·핀 반경 확인 및 수정</h2>
+      <div class="param-grid">
+        <div class="param-item">
+          <label>재질</label>
+          <select id="materialSelect">
+            <option value="">(선택)</option>
+            <option value="강선">강선</option>
+            <option value="스테인리스">스테인리스</option>
+            <option value="니틴올">니틴올</option>
+            <option value="인청동">인청동</option>
+            <option value="타이타늄">타이타늄</option>
+          </select>
+        </div>
+        <div class="param-item">
+          <label>직경 (mm)</label>
+          <input type="number" id="diameterInput" step="0.1" min="0.1" placeholder="1.0">
+        </div>
+        <div class="param-item">
+          <label>핀 반경 (mm)</label>
+          <input type="number" id="pinRadiusInput" step="0.5" min="1" placeholder="5">
+        </div>
+        <div class="param-item">
+          <label>시작 방향</label>
+          <select id="startDirSelect">
+            <option value="90">위 (기본)</option>
+            <option value="0">오른쪽</option>
+            <option value="180">아래</option>
+            <option value="270">왼쪽</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint" id="missingHint" hidden>재질·직경·핀 반경 중 빠진 값이 있습니다. 계산 버튼이 비활성화됩니다.</p>
+    </section>
+
+    <!-- 구간 표 확인 섹션 -->
+    <section class="input-section" id="segmentEditorSection" hidden>
+      <h2>3. 구간 표 확인·수정</h2>
+      <p class="hint">아래 표를 확인한 뒤 '계산하기'를 누르세요. 필요하면 행을 추가·삭제할 수 있습니다.</p>
+      <div class="segment-table-wrapper">
+        <table id="segmentTable">
+          <thead>
+            <tr><th>구간</th><th>종류</th><th>길이/mm</th><th>각도/°</th><th></th></tr>
+          </thead>
+          <tbody id="segmentTableBody"></tbody>
+        </table>
+      </div>
+      <div class="segment-editor-actions">
+        <button id="addSegmentBtn" class="secondary-btn">직선 행 추가</button>
+        <button id="addBendBtn" class="secondary-btn">굽힘 행 추가</button>
+        <button id="calcBtn" class="primary-btn large">계산하기</button>
+      </div>
+    </section>
+
+    <!-- 결과 섹션 -->
+    <section class="result-section" id="resultSection" hidden>
+      <!-- 경고 -->
+      <div id="warningContainer"></div>
+
+      <!-- 결과 헤더 -->
+      <div class="result-header">
+        <h2>계산 결과</h2>
+        <div class="result-meta">
+          <span id="resultLabel"></span>
+          <span class="meta-sep">|</span>
+          <span id="resultMaterial"></span>
+          <span id="resultDiameter"></span>
+          <span id="resultPinRadius"></span>
+          <span class="meta-sep">|</span>
+          <span id="resultK"></span>
+          <span id="resultKSource" class="k-source"></span>
+        </div>
+      </div>
+
+      <!-- SVG 미리보기 -->
+      <div class="result-grid">
+        <div class="result-card">
+          <h3>SVG 미리보기 (축소비)</h3>
+          <div id="svgPreviewContainer" class="svg-container"></div>
+        </div>
+
+        <div class="result-card">
+          <h3>1:1 실제 크기 도안 (인쇄용)</h3>
+          <div id="svgScaleContainer" class="svg-container"></div>
+          <div class="svg-actions">
+            <button id="printScaleBtn" class="secondary-btn">인쇄 (실제 크기)</button>
+            <button id="downloadScaleBtn" class="secondary-btn">SVG 다운로드</button>
+          </div>
+          <p class="hint">※ 프린터 배율 100% 설정, '실제 크기'로 출력하세요. 왼쪽 아래 10mm 확인 막대로 눈금을 검증하세요.</p>
+        </div>
+      </div>
+
+      <!-- 구간 표 요약 + FEED/BEND -->
+      <div class="result-grid">
+        <div class="result-card">
+          <h3>구간 표 요약</h3>
+          <table id="summaryTable">
+            <thead>
+              <tr><th>구간</th><th>종류</th><th>길이(mm)</th><th>직선(mm)</th><th>피드(mm)</th><th>목표°</th><th>명령°</th></tr>
+            </thead>
+            <tbody id="summaryTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="result-card">
+          <h3>FEED/BEND 명령 (아두이노용)</h3>
+          <pre id="commandsPre" class="commands-pre"></pre>
+          <div class="commands-actions">
+            <button id="copyCmdsBtn" class="secondary-btn">복사</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 작업지시서 -->
+      <div class="result-card wide">
+        <h3>작업지시서</h3>
+        <pre id="worksheetPre" class="worksheet-pre"></pre>
+        <div class="worksheet-actions">
+          <button id="copyWorksheetBtn" class="secondary-btn">복사</button>
+          <button id="printWorksheetBtn" class="secondary-btn">인쇄</button>
+        </div>
+      </div>
+
+      <!-- 아두이노 스케치 -->
+      <div class="expandable result-card">
+        <summary>아두이노 스케치 (.ino) — 펼치기</summary>
+        <div class="inner">
+          <div class="machine-settings">
+            <h4>기계 설정 (수정 가능)</h4>
+            <div class="setting-row">
+              <label>스텝/mm</label>
+              <input type="number" id="stepsPerMm" value="80" step="1">
+            </div>
+            <div class="setting-row">
+              <label>스텝/도</label>
+              <input type="number" id="stepsPerDeg" value="3" step="1">
+            </div>
+            <div class="setting-row">
+              <label>피더 핀</label>
+              <input type="number" id="feederPin" value="2" step="1">
+            </div>
+            <div class="setting-row">
+              <label>벤더 핀</label>
+              <input type="number" id="benderPin" value="3" step="1">
+            </div>
+          </div>
+          <pre id="sketchPre" class="sketch-pre"></pre>
+          <div class="sketch-actions">
+            <button id="viewSketchBtn" class="secondary-btn">보기</button>
+            <button id="downloadSketchBtn" class="secondary-btn">.ino 다운로드</button>
+          </div>
+          <p class="hint">※ 업로드 방법: 1) 아두이노 IDE에서 열기 → 2) 보드 선택 → 3) 포트 선택 → 4) 업로드 → 5) 기계에 와이어 장착 후 핀 확인</p>
+        </div>
+      </details>
+
+      <!-- 실측 보정 -->
+      <div class="result-card wide">
+        <h3>실측 보정 (스프링백 k 조정)</h3>
+        <p class="hint">굽힌 뒤 실제 각도를 재서 입력하세요. 새 k가 계산되고 브라우저에 저장됩니다. (로그인 불필요)</p>
+        <div id="correctionTableContainer">
+          <table id="correctionTable">
+            <thead>
+              <tr><th>굽힘</th><th>목표 각도</th><th>실측 각도</th><th>새 k</th><th></th></tr>
+            </thead>
+            <tbody id="correctionTableBody"></tbody>
+          </table>
+        </div>
+        <div class="correction-actions">
+          <button id="saveCorrectionBtn" class="secondary-btn">보정 저장</button>
+          <button id="clearCorrectionBtn" class="secondary-btn danger">기록 지우기</button>
+        </div>
+        <div id="correctionHistory" class="correction-history" hidden>
+          <h4>최근 보정 기록</h4>
+          <div id="correctionHistoryList"></div>
+        </div>
+      </div>
+
+      <!-- 안내 문구 -->
+      <div class="notice-box">
+        <h4>사용 전 확인</h4>
+        <ul>
+          <li>핀 반경을 실제 쓰는 핀과 다르게 넣으면 계산값이 어긋납니다.</li>
+          <li>1:1 인쇄 시 프린터 배율 100% 설정, '실제 크기'로 출력하세요. 10mm 확인 막대로 눈금을 검증하세요.</li>
+          <li>실측 보정은 이 브라우저의 localStorage에 저장되며, 기기·브라우저마다 별도입니다.</li>
+          <li>표에 없는 재질·직경 조합은 가까운 값으로 추정했으며 '(추정)'으로 표시합니다.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>bending-copilot · 와이어 벤딩머신 계산 서비스 MVP</p>
+    <p>계산 엔진: bend_calc.py 포팅 (동일 입력 → 동일 숫자) · 자연어 해석: Solar Pro 4</p>
+  </footer>
+
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

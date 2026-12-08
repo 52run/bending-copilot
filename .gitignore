@@ -1,0 +1,14 @@
+# 환경변수/Secrets
+.env.local
+.env.production.local
+.env*
+
+# Vercel 프로젝트 설정
+.vercel/
+
+# 작업 공간 내부 설정
+.tly-hydrate/
+
+# 빌드 출력
+output/
+node_modules/
