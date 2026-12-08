@@ -586,25 +586,31 @@
       td2.innerHTML = `<span class="corr-target">${target >= 0 ? "+" : ""}${target.toFixed(1)}°</span>`;
       td2.className = "num";
 
-      const td3 = document.createElement("td");  // 실측 각도 입력
+      const td3 = document.createElement("td");  // 명령°
+      const cmd = br.cmdAngle != null ? br.cmdAngle : target * r.k;
+      td3.textContent = (cmd >= 0 ? "+" : "") + cmd.toFixed(1) + "°";
+      td3.className = "center num";
+
+      const td4 = document.createElement("td");  // 실측 각도 입력
       const inp = document.createElement("input");
       inp.type = "number";
       inp.step = "0.1";
       inp.placeholder = "실측 각도";
       inp.dataset.idx = idx;
       inp.addEventListener("input", onCorrectionInput);
-      td3.appendChild(inp);
-      td3.className = "num";
+      td4.appendChild(inp);
+      td4.className = "num";
 
-      const td4 = document.createElement("td");  // 실측/목표
-      td4.id = `corrRatio_${idx}`;
-      td4.textContent = "-";
-      td4.className = "center num";
+      const td5 = document.createElement("td");  // 실측/목표
+      td5.id = `corrRatio_${idx}`;
+      td5.textContent = "-";
+      td5.className = "center num";
 
       tr.appendChild(td1);
       tr.appendChild(td2);
       tr.appendChild(td3);
       tr.appendChild(td4);
+      tr.appendChild(td5);
       correctionTableBody.appendChild(tr);
     });
 
