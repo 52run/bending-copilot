@@ -101,8 +101,20 @@
       <!-- 경고 -->
       <div id="warningContainer"></div>
 
+      <div class="result-header">
+        <span id="resultLabel"></span>
+        <span class="meta-sep">|</span>
+        <span id="resultMaterial"></span>
+        <span class="meta-sep">|</span>
+        <span id="resultDiameter"></span>
+        <span class="meta-sep">|</span>
+        <span id="resultPinRadius"></span>
+        <span class="meta-sep">|</span>
+        <span id="resultK"></span>
+        <span id="resultKSource" class="k-source"></span>
+      </div>
       <!-- 1. k 정보 한 줄 -->
-      <div class="result-card k-info-card">
+      <div class="result-card k-info-card" id="kInfoCard">
         <div class="k-main-row">
           <span id="kValue" class="k-value"></span>
           <span id="kSource" class="k-source"></span>
@@ -115,9 +127,11 @@
         <h3>기계용 Arduino 스케치 (.ino)</h3>
         <div class="sketch-code-box">
           <pre id="commandsPre" class="commands-pre"></pre>
+          <pre id="sketchPre" class="commands-pre" style="display:none"></pre>
         </div>
         <div class="arduino-actions">
           <button id="copyCmdsBtn" class="secondary-btn">복사</button>
+          <button id="downloadScaleBtn" class="secondary-btn">SVG 다운로드</button>
           <button id="downloadSketchBtn" class="secondary-btn">.ino 다운로드</button>
           <button id="viewSketchBtn" class="secondary-btn">스케치 보기</button>
         </div>
@@ -141,9 +155,14 @@
       <div class="result-card wide" id="handworkCard">
         <h3>수작업용 1:1 도안 작업지시서</h3>
         <div id="handworkInner"></div>
+        <div class="1to1-draft">
+          <div id="svgScaleContainer" class="svg-container draft-svg"></div>
+        </div>
         <div class="handwork-actions">
           <button id="view1to1Btn" class="secondary-btn">1:1 도안 보기</button>
           <button id="viewWorksheetBtn" class="secondary-btn">작업지시서 보기</button>
+          <button id="copyWorksheetBtn" class="secondary-btn">복사</button>
+          <button id="printWorksheetBtn" class="secondary-btn">인쇄</button>
           <button id="handworkPrintBtn" class="primary-btn">인쇄 (실제 크기)</button>
         </div>
         <details id="handworkExpand" class="handwork-expand">
@@ -159,6 +178,26 @@
       <div class="result-card preview-card">
         <h3>와이어 중심선 미리보기</h3>
         <div id="svgPreviewContainer" class="svg-container preview-svg"></div>
+        <div class="sketch-actions">
+          <button id="printScaleBtn" class="secondary-btn">인쇄 (실제 크기)</button>
+        </div>
+      </div>
+
+      <!-- 3-1. 구간 표 요약 -->
+      <div class="result-card wide">
+        <h3>구간 표 요약</h3>
+        <table class="summary-table">
+          <thead>
+            <tr><th>구간</th><th>종류</th><th>길이(mm)</th><th>각도/도</th></tr>
+          </thead>
+          <tbody id="summaryTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 3-2. FEED/BEND 명령 + 작업지시서 텍스트 -->
+      <div class="result-card wide">
+        <h3>FEED/BEND 명령 + 작업지시서</h3>
+        <pre id="worksheetPre" class="worksheet-pre"></pre>
       </div>
 
       <!-- 5. 실측 보정 + 사용 전 확인 (맨 아래) -->

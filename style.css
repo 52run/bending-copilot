@@ -733,3 +733,16 @@ footer p { margin-bottom: 2px; }
   font-size: 14px;
   color: #9ca3af;
 }
+
+/* 1:1 도안 (수작업 카드 내) */
+.1to1-draft {
+  margin: 8px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+  background: #fafbfc;
+}
+.draft-svg {
+  min-height: 80px;
+  display: block;
+}
