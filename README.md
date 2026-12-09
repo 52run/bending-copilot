@@ -2,7 +2,7 @@
 
 말로 주문하면 스프링백까지 보정된 굽힘 지시를 드려요.
 
-[![결과 화면](docs/result-screen.png)](https://bending-copilot.vercel.app)
+[![입력 화면](docs/result-screen.png)](https://bending-copilot.vercel.app)
 
 [🌐 바로 사용하기](https://bending-copilot.vercel.app)
 
@@ -18,7 +18,7 @@
 rho = 핀반경 + 직경 / 2
 ```
 
-각 끝의 직선 구간은 앞·뒤 굽힘의 셋백(setback)만큼 짧아진다.
+각 끝의 직선 구간은 앞·뒤 굽힘의 셋백(setback)만큼 짧아진다. 피드는 이 줄어든 직선 길이에 바로 앞 굽힘의 호 길이를 더한 값이다(첫 구간은 앞 굽힘이 없어서 직선만).
 
 ```
 setback = rho × tan(|각도| / 2)

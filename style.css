@@ -747,12 +747,21 @@ footer p { margin-bottom: 2px; }
   display: block;
 }
 
-/* sketchPre: 스케치 보기 전까지 숨김 */
+/* sketchPre: style.css로 숨김 (inline style 제거됨) */
 #sketchPre {
   display: none;
 }
 #sketchPre.show {
   display: block;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 10px;
+  border-radius: 4px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  max-height: 300px;
 }
 
 /* 미리보기 카드: 제목 + 메타 */
