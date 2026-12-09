@@ -680,7 +680,7 @@
       const idxEl = tr.children[0]?.textContent?.match(/\d+/);
       const inp = tr.children[3]?.querySelector("input");
       if (idxEl && inp && inp.value) {
-        const idx = parseInt(idxEl[0], 10);
+        const idx = parseInt(idxEl[0], 10) - 1;
         const measured = parseFloat(inp.value);
         if (!isNaN(measured) && measured !== 0) {
           const bend = bends[idx];
@@ -968,9 +968,19 @@
       try { localStorage.removeItem("bending_k_stored"); } catch (_) {}
       correctionHistory.hidden = true;
       correctionHistoryList.innerHTML = "";
-      correctionMessage.innerHTML = '<span class="correction-msg info">보정이 전체 삭제되었습니다.</span>';
-      // 현재 계산 결과 재렌더링 (k 초기화)
-      if (lastResult) renderResult(lastResult);
+      correctionMessage.innerHTML = '<span class="correction-msg info">보정이 전체 삭제되었습니다. 기본값 k로 재계산 완료.</span>';
+      // 현재 입력으로 다시 계산하여 표 기본값 k로 복귀 (recalcFromCorrectionBtn 방식)
+      if (lastResult) {
+        const ad = {
+          segments: lastResult._segments,
+          material: lastResult.material,
+          diameter: lastResult.diameter,
+          pinRadius: lastResult.pinRadius,
+          startDirection: lastResult.startDirection,
+        };
+        lastResult = calculateWithSvg(ad);
+        renderResult(lastResult);
+      }
     }
   });
 
