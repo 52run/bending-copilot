@@ -553,6 +553,8 @@
 
     // 스케치(숨김, viewSketchBtn 클릭 시 표시)
     sketchPre.textContent = "";
+    sketchPre.classList.remove("show");
+    viewSketchBtn.textContent = "스케치 보기";
 
     // 실측 보정 테이블
     renderCorrectionTable(r);
@@ -954,8 +956,9 @@
       });
     }
     lines.push("  Serial.println(\"명령 완료\");");
-    lines.push("  delay(1000);");
-    lines.push("}");
+    // 한 번만 실행하고 멈춤 — 다시 하려면 아두이노 리셋 버튼을 누르세요
+    lines.push("  while (true) { delay(1000); }");
+    lines.push("}")
     return lines.join("\n");
   }
 
@@ -1075,23 +1078,25 @@
     svgScaleContainer.style.display = "none";
     wireAboveContainer.style.display = "none";
   });
-  copyWorksheetBtn.addEventListener("click", () => {
-    const text = worksheetContainer ? worksheetContainer.innerText : 
-      (worksheetPre ? worksheetPre.textContent : "");
-    if (!text) return;
-    navigator.clipboard.writeText(text).then(
-      () => alert("작업지시서를 클립보드에 복사했습니다."),
-      () => {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-        alert("작업지시서를 클립보드에 복사했습니다.");
-      }
-    );
-  });
+  if (copyWorksheetBtn) {
+    copyWorksheetBtn.addEventListener("click", () => {
+      const text = worksheetContainer ? worksheetContainer.innerText : 
+        (worksheetPre ? worksheetPre.textContent : "");
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(
+        () => alert("작업지시서를 클립보드에 복사했습니다."),
+        () => {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          alert("작업지시서를 클립보드에 복사했습니다.");
+        }
+      );
+    });
+  }
 
   // ===========================================================================
   // 아두이노 스케치 보기 / 다운로드
