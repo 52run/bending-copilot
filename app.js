@@ -1027,24 +1027,14 @@
     const a = document.createElement("a");
     a.href = url;
     a.download = `bending_1to1_${Date.now()}.svg`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   // ===========================================================================
   // 복사
-  // ===========================================================================
-  downloadScaleBtn.addEventListener("click", () => {
-    const svgStr = svgScaleContainer ? svgScaleContainer.innerHTML : "";
-    if (!svgStr) return;
-    const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "bending_1to1_" + Date.now() + ".svg";
-    a.click();
-    URL.revokeObjectURL(url);
-  });
   copyCmdsBtn.addEventListener("click", () => {
     const text = commandsPre.textContent;
     if (!text) return;
@@ -1118,23 +1108,41 @@
     );
     currentSketch = sketch;
     sketchPre.textContent = sketch;
-    sketchPre.classList.add("show");
-    viewSketchBtn.textContent = "접기";
+    if (sketchPre.classList.contains("show")) {
+      sketchPre.classList.remove("show");
+      viewSketchBtn.textContent = "스케치 보기";
+    } else {
+      sketchPre.classList.add("show");
+      viewSketchBtn.textContent = "스케치 접기";
+    }
   });
 
   downloadSketchBtn.addEventListener("click", () => {
-    const sketch = sketchPre.textContent || currentSketch;
-    if (!sketch) {
-      alert("먼저 '보기' 버튼을 눌러 스케치를 생성해주세요.");
+    if (!lastResult) {
+      if (downloadHint) downloadHint.textContent = "먼저 계산하세요.";
+      if (downloadHint) downloadHint.style.color = "#c0392b";
       return;
+    }
+    let sketch = sketchPre.textContent || currentSketch;
+    if (!sketch) {
+      const feedMm = parseFloat(feederPin?.value || feederPin?.dataset?.feedmm || "40");
+      const stepsPerMm = parseInt(stepsPerMmEl?.value || stepsPerMmEl?.dataset?.stepspermm || "80");
+      const stepsPerDeg = parseInt(stepsPerDegEl?.value || stepsPerDegEl?.dataset?.stepsperdeg || "3");
+      const kp = parseFloat(kPin?.value || kPin?.dataset?.kp || "1.0");
+      const ck = parseFloat(cKp?.value || cKp?.dataset?.ck || "1.0");
+      currentSketch = generateSketch(lastResult.commands, feedMm, stepsPerMm, stepsPerDeg, kp, ck);
+      sketch = currentSketch;
+      sketchPre.textContent = sketch;
     }
     const blob = new Blob([sketch], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `bending_${Date.now()}.ino`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   // 기계 설정 변경 시 스케치 미리보기 갱신
