@@ -1119,21 +1119,16 @@
 
   downloadSketchBtn.addEventListener("click", () => {
     if (!lastResult) {
-      if (downloadHint) downloadHint.textContent = "먼저 계산하세요.";
-      if (downloadHint) downloadHint.style.color = "#c0392b";
+      alert("먼저 계산하세요.");
       return;
     }
-    let sketch = sketchPre.textContent || currentSketch;
-    if (!sketch) {
-      const feedMm = parseFloat(feederPin?.value || feederPin?.dataset?.feedmm || "40");
-      const stepsPerMm = parseInt(stepsPerMmEl?.value || stepsPerMmEl?.dataset?.stepspermm || "80");
-      const stepsPerDeg = parseInt(stepsPerDegEl?.value || stepsPerDegEl?.dataset?.stepsperdeg || "3");
-      const kp = parseFloat(kPin?.value || kPin?.dataset?.kp || "1.0");
-      const ck = parseFloat(cKp?.value || cKp?.dataset?.ck || "1.0");
-      currentSketch = generateSketch(lastResult.commands, feedMm, stepsPerMm, stepsPerDeg, kp, ck);
-      sketch = currentSketch;
-      sketchPre.textContent = sketch;
-    }
+    const sketch = generateSketch(
+      lastResult.commands,
+      parseInt(stepsPerMm.value, 10) || 80,
+      parseInt(stepsPerDeg.value, 10) || 3,
+      parseInt(feederPin.value, 10) || 2,
+      parseInt(benderPin.value, 10) || 3
+    );
     const blob = new Blob([sketch], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1144,6 +1139,7 @@
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
+
 
   // 기계 설정 변경 시 스케치 미리보기 갱신
   [stepsPerMm, stepsPerDeg, feederPin, benderPin].forEach((el) => {
@@ -1165,29 +1161,35 @@
   // ===========================================================================
   // 인쇄 (작업지시서)
   // ===========================================================================
-  printWorksheetBtn.addEventListener("click", () => {
-    const text = worksheetPre.textContent;
-    if (!text) return;
-    const win = window.open("", "_blank");
-    if (!win) {
-      alert("팝업이 차단되었습니다. 브라우저 설정에서 팝업을 허용해주세요.");
-      return;
-    }
-    win.document.write(`<!DOCTYPE html><html><head><title>작업지시서 - bending-copilot</title>
-      <style>
-        body { font-family: sans-serif; padding: 20px; max-width: 800px; }
-        pre { white-space: pre-wrap; font-family: monospace; font-size: 13px; line-height: 1.5; }
-        h1 { font-size: 18px; margin-bottom: 12px; }
-        .footer { margin-top: 20px; font-size: 11px; color: #666; border-top: 1px solid #ccc; padding-top: 8px; }
-      </style></head><body>
-      <h1>와이어 벤딩 작업지시서</h1>
-      <pre>${text}</pre>
-      <div class="footer">bending-copilot · https://bending-copilot.vercel.app</div>
-      </body></html>`);
-    win.document.close();
-    win.focus();
-    win.print();
-  });
+  if (printWorksheetBtn) {
+    printWorksheetBtn.addEventListener("click", () => {
+      if (!worksheetPre || !worksheetPre.textContent) {
+        alert("먼저 보기 버튼을 눌러주세요.");
+        return;
+      }
+      const text = worksheetPre.textContent;
+      const win = window.open("", "_blank");
+      if (!win) {
+        alert("팝업이 차단되었습니다. 브라우저 설정에서 팝업을 허용해주세요.");
+        return;
+      }
+      win.document.write(`<!DOCTYPE html><html><head><title>작업지시서 - bending-copilot</title>
+        <style>
+          body { font-family: sans-serif; padding: 20px; max-width: 800px; }
+          pre { white-space: pre-wrap; font-family: monospace; font-size: 13px; line-height: 1.5; }
+          h1 { font-size: 18px; margin-bottom: 12px; }
+          .footer { margin-top: 20px; font-size: 11px; color: #666; border-top: 1px solid #ccc; padding-top: 8px; }
+        </style></head><body>
+          <h1>와이어 벤딩 작업지시서</h1>
+          <pre>${text}</pre>
+          <div class="footer">bending-copilot · https://bending-copilot.vercel.app</div>
+          </body></html>`);
+      win.document.close();
+      win.focus();
+      win.print();
+    });
+  }
+
 
   // ===========================================================================
   // 초기화: 페이지 로드 시 비어있는 상태
