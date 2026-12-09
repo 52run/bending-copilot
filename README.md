@@ -66,8 +66,7 @@ k는 재질·직경에 따라 스프링백 표에서 고르거나, 사용자가 
 - `calc.js` — 계산 엔진 (기하 계산, SVG·작업지시서·Arduino 스케치 생성, 스프링백 표, k 조회)
 - `api/interpret.js` — 서버리스 함수 (Solar Pro 4 호출, 문장→구간 목록 파싱)
 - `vercel.json` — Vercel 설정
-- `bend_calc.py` — 계산 엔진 원본 (Python, calc.js와 동일 입력→동일 숫자)
-- `springback.csv` — 스프링백 표 원본
+- `docs/` — 리드미용 화면 캡처 (result-screen.png)
 
 ## 환경변수
 - `UPSTAGE_API_KEY` — Solar Pro 4 호출용 (Vercel Secrets, Production).
